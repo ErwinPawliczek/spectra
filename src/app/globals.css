@@ -140,7 +140,7 @@ body {
 @keyframes drawer-in {
   from {
     opacity: 0;
-    transform: translateX(-16px);
+    transform: translateX(16px);
   }
 }
 

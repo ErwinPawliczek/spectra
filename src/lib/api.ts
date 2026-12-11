@@ -14,6 +14,12 @@ export type Hit = {
 };
 export type SearchHit = Hit & { score: number };
 export type MatchHit = Hit & { similarity: number };
+export type ChipHit = Hit & {
+  /** Snippet with keyword hits wrapped in <<…>>; null without keywords. */
+  headline: string | null;
+  similarity: number | null;
+  rank: number | null;
+};
 
 export type Item = {
   id: number;
@@ -105,6 +111,28 @@ export async function searchItems(q: string, emb: Vec | null, k = 30) {
       query_embedding: emb ? JSON.stringify(emb) : null,
       k,
     }),
+  );
+}
+
+/** Keywords are ANDed; with an embedding, results are ranked by similarity. */
+export async function searchChips(
+  keywords: string[],
+  emb: Vec | null,
+  k = 20,
+): Promise<ChipHit[]> {
+  const rows = unwrap<ChipHit[]>(
+    await supabase()
+      .rpc("search_chips", {
+        keywords,
+        query_embedding: emb ? JSON.stringify(emb) : null,
+        k,
+      })
+      .abortSignal(AbortSignal.timeout(10000)),
+  );
+  return rows.sort(
+    (a, b) =>
+      (b.similarity ?? -Infinity) - (a.similarity ?? -Infinity) ||
+      (b.rank ?? 0) - (a.rank ?? 0),
   );
 }
 

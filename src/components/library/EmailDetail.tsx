@@ -51,15 +51,15 @@ export default function EmailDetail({
   return (
     <section
       aria-label="Email"
-      className="anim-sheet fixed inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col border-t border-white/30 bg-[#050505] md:absolute md:inset-y-0 md:right-auto md:h-auto md:w-[420px] md:border-t-0 md:border-r"
+      className="anim-sheet fixed inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col border-t border-white/30 bg-[#050505] md:absolute md:inset-y-0 md:left-auto md:h-auto md:w-[400px] md:border-t-0 md:border-l"
     >
-      <div className="flex items-start justify-between gap-3 border-b border-white/10 p-4">
+      <div className="flex items-start gap-3 border-b border-white/10 p-4">
+        <PopButton onClick={onClose} aria-label="Back" className="shrink-0 text-sm">
+          ← Back
+        </PopButton>
         <h2 className="line-clamp-3 min-w-0 font-bold break-words">
           {item ? item.subject || "(no subject)" : "Loading…"}
         </h2>
-        <PopButton onClick={onClose} aria-label="Close email" className="shrink-0">
-          ✕
-        </PopButton>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">

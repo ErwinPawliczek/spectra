@@ -3,23 +3,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsciiVideo from "@/components/AsciiVideo";
 import Breadcrumbs from "@/components/library/Breadcrumbs";
+import ChipBar, { type ChipType } from "@/components/library/ChipBar";
 import EmailDetail from "@/components/library/EmailDetail";
 import MapCanvas from "@/components/library/MapCanvas";
-import ResultsList, { ResultsSkeleton } from "@/components/library/ResultsList";
+import ResultsList from "@/components/library/ResultsList";
+import { useChipSearch } from "@/components/library/useChipSearch";
 import { useSteer } from "@/components/library/useSteer";
 import PopButton from "@/components/PopButton";
 import {
-  embed,
   getItem,
   mapPoints,
-  searchItems,
+  type ChipHit,
   type Item,
   type ItemScore,
   type MapPoint,
-  type SearchHit,
 } from "@/lib/api";
 
-const EXAMPLES = ["california power crisis", "raptor", "meeting tomorrow"];
+const NO_HITS: ChipHit[] = [];
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -28,12 +28,12 @@ function findCorrelations(direction: ItemScore) {
   console.log("find correlations", direction);
 }
 
+const FADE =
+  "absolute inset-0 transition-opacity duration-[800ms] motion-reduce:transition-none";
+
 export default function Library() {
-  const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-  const [keywordOnly, setKeywordOnly] = useState(false);
+  const search = useChipSearch();
+  const { results, loading, error, active } = search;
 
   const [points, setPoints] = useState<MapPoint[]>([]);
   const [mapError, setMapError] = useState(false);
@@ -42,56 +42,26 @@ export default function Library() {
   const [item, setItem] = useState<Item | null>(null);
   const [itemError, setItemError] = useState<string | null>(null);
 
+  const [hoverId, setHoverId] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(true); // mobile results sheet
+
   const steer = useSteer(item);
   const resetSteer = steer.reset;
-
-  const timer = useRef<number>(undefined);
-  const searchSeq = useRef(0);
   const openSeq = useRef(0);
-  const mapRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const loadMap = useCallback(() => {
     mapPoints().then(setPoints, () => setMapError(true));
-    return () => window.clearTimeout(timer.current);
   }, []);
-
-  function search(q: string) {
-    window.clearTimeout(timer.current);
-    const seq = ++searchSeq.current;
-    const text = q.trim();
-    setSearchError(null);
-    setLoading(!!text);
-    if (!text) {
-      setHits(null);
-      return;
-    }
-    timer.current = window.setTimeout(async () => {
-      try {
-        const vec = await embed(text).catch(() => null);
-        const rows = await searchItems(text, vec);
-        if (seq !== searchSeq.current) return;
-        setKeywordOnly(!vec);
-        setHits(rows);
-      } catch (e) {
-        if (seq !== searchSeq.current) return;
-        setHits(null);
-        setSearchError(message(e));
-      }
-      setLoading(false);
-    }, 350);
-  }
+  useEffect(loadMap, [loadMap]);
 
   async function open(id: number) {
+    if (id === openId && !itemError) return;
     const seq = ++openSeq.current;
     setOpenId(id);
     setItem(null);
+    setHoverId(null);
     resetSteer();
     setItemError(null);
-    // Mobile: bring the map above the bottom sheet so the ring is visible.
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      mapRef.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
-    }
     try {
       const row = await getItem(id);
       if (seq === openSeq.current) setItem(row);
@@ -107,120 +77,172 @@ export default function Library() {
     resetSteer();
   }, [resetSteer]);
 
-  const highlights = useMemo(() => hits ?? [], [hits]);
-  // The search hit has coordinates before the full email arrives.
+  function addChip(type: ChipType, term: string) {
+    setExpanded(true);
+    setHoverId(null);
+    search.add(type, term);
+  }
+
+  function removeChip(type: ChipType, term: string) {
+    setHoverId(null);
+    search.remove(type, term);
+  }
+
+  const highlights = results ?? NO_HITS;
+  // Search hits and map dots have coordinates before the full email arrives.
   const selected = useMemo(
     () =>
       openId === null
         ? null
-        : (item ?? highlights.find((h) => h.id === openId) ?? null),
-    [openId, item, highlights],
+        : (item ??
+          highlights.find((h) => h.id === openId) ??
+          points.find((p) => p.id === openId) ??
+          null),
+    [openId, item, highlights, points],
+  );
+  const pulse = useMemo(
+    () => highlights.find((h) => h.id === hoverId) ?? null,
+    [highlights, hoverId],
   );
 
+  const panel = active || openId !== null;
+  // Keeps the map clear of the mobile bottom sheet.
+  const inset =
+    openId !== null || (active && expanded)
+      ? "max-md:bottom-[55dvh]"
+      : active
+        ? "max-md:bottom-16"
+        : "";
+
   return (
-    <main
-      className={`relative flex w-full flex-1 flex-col ${openId === null ? "" : "max-md:pb-[55dvh]"} md:grid md:h-[calc(100dvh-4.75rem)] md:flex-none md:grid-cols-[420px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:border-t md:border-white/10`}
-    >
+    <main className="relative flex h-[calc(100dvh-4.75rem)] w-full flex-col overflow-hidden border-t border-white/10 sm:h-[calc(100dvh-5rem)]">
+      <h1 className="sr-only">Library</h1>
       <div aria-hidden className="fixed inset-0 -z-10">
-        <AsciiVideo name="map" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
-        <div className="absolute inset-0 bg-[#050505]/35" />
-      </div>
-
-      <div className="min-w-0 bg-[#050505]/90 p-4 md:col-start-1 md:row-start-1 md:border-r md:border-white/10">
-        <form
-          role="search"
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search(query);
-          }}
-        >
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search emails"
-            placeholder="search the library"
-            className="min-h-11 min-w-0 flex-1 border border-white/30 bg-transparent px-3 text-base outline-none focus:border-white"
-          />
-          <PopButton type="submit">Search</PopButton>
-        </form>
-        <div className="mt-2 flex gap-2 overflow-x-auto p-1.5 md:flex-wrap">
-          {EXAMPLES.map((q) => (
-            <PopButton
-              key={q}
-              onClick={() => {
-                setQuery(q);
-                search(q);
-              }}
-              className="shrink-0 text-xs whitespace-nowrap text-white/70"
-            >
-              {q}
-            </PopButton>
-          ))}
+        <div className={`${FADE} ${active ? "opacity-0" : "opacity-100"}`}>
+          <AsciiVideo name="map" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
         </div>
-      </div>
-
-      <div
-        ref={mapRef}
-        className="relative flex h-[45vh] min-w-0 shrink-0 flex-col border-y border-white/10 bg-[#050505]/50 md:col-start-2 md:row-span-2 md:row-start-1 md:h-auto md:min-h-0 md:border-y-0"
-      >
-        {openId !== null && <Breadcrumbs steer={steer} />}
-        <div className="relative min-h-0 flex-1">
-          <MapCanvas
-            points={points}
-            highlights={highlights}
-            selected={selected}
-            cursor={steer.cursor}
-            near={steer.near}
-            trailKey={openId}
-          />
-          {!points.length && (
-            <p role="status" className="absolute bottom-2 left-3 text-xs text-white/40">
-              {mapError ? "map unavailable" : "loading map…"}
-            </p>
-          )}
+        <div className={`${FADE} ${active ? "opacity-100" : "opacity-0"}`}>
+          <AsciiVideo name="steer" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
         </div>
+        <div className="absolute inset-0 bg-[#050505]/50" />
       </div>
 
-      <div
-        aria-live="polite"
-        className="min-w-0 bg-[#050505]/90 p-4 md:col-start-1 md:row-start-2 md:overflow-y-auto md:border-r md:border-white/10 md:pt-2"
-      >
-        {loading ? (
-          <ResultsSkeleton />
-        ) : searchError ? (
-          <p role="alert" className="text-sm text-white/70">
-            Search failed: {searchError}
-          </p>
-        ) : hits?.length ? (
-          <>
-            <p className="mb-3 text-xs text-white/50">
-              {hits.length} results{keywordOnly && " · keyword only"}
-            </p>
-            <ResultsList hits={hits} selectedId={openId} onOpen={open} />
-          </>
-        ) : (
-          <div className="anim-fade flex flex-col items-center gap-4 py-6 text-center">
-            <p className="text-sm text-white/60">
-              {hits ? "No matches. " : ""}try: {EXAMPLES.join(", ")}
-            </p>
+      <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />
+
+      <div className="relative flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <div className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset}`}>
+            {openId !== null && <Breadcrumbs steer={steer} />}
+            <div className="relative min-h-0 flex-1">
+              <MapCanvas
+                points={points}
+                highlights={highlights}
+                selected={selected}
+                cursor={steer.cursor}
+                near={steer.near}
+                trailKey={openId}
+                dim={results !== null}
+                pulse={pulse}
+                onPick={open}
+              />
+              {!points.length &&
+                (mapError ? (
+                  <div role="alert" className="absolute bottom-3 left-3 flex items-center gap-3 text-xs">
+                    Map unavailable.
+                    <PopButton
+                      onClick={() => {
+                        setMapError(false);
+                        loadMap();
+                      }}
+                    >
+                      Retry
+                    </PopButton>
+                  </div>
+                ) : (
+                  <p role="status" className="absolute bottom-3 left-3 text-xs text-white/50">
+                    loading map…
+                  </p>
+                ))}
+            </div>
           </div>
+        </div>
+
+        {panel && (
+          <aside
+            aria-label="Top matches"
+            className={`anim-sheet flex flex-col bg-[#050505] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-white/30 md:w-[400px] md:shrink-0 md:border-l md:border-white/10 ${
+              expanded ? "max-md:h-[55dvh]" : ""
+            } ${openId !== null ? "invisible" : ""}`}
+          >
+            {active && (
+              <>
+                <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2">
+                  <h2 aria-live="polite" className="text-sm font-bold">
+                    Top matches
+                    <span className="ml-2 font-normal text-white/50">
+                      {loading ? "searching…" : results ? results.length : ""}
+                    </span>
+                  </h2>
+                  <PopButton
+                    onClick={() => setExpanded(!expanded)}
+                    aria-expanded={expanded}
+                    className="text-xs md:!hidden"
+                  >
+                    {expanded ? "▼ hide" : "▲ show"}
+                  </PopButton>
+                </div>
+
+                <div
+                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1.5 pb-4 ${
+                    expanded ? "" : "max-md:hidden"
+                  }`}
+                >
+                  {error && (
+                    <div role="alert" className="mb-3 flex items-center justify-between gap-3 border border-white/40 p-3 text-xs">
+                      <span className="min-w-0 break-words">Search failed: {error}</span>
+                      <PopButton onClick={search.retry} className="shrink-0">
+                        Retry
+                      </PopButton>
+                    </div>
+                  )}
+                  {results && (
+                    <div
+                      aria-busy={loading}
+                      className={`transition-opacity motion-reduce:transition-none ${loading || error ? "opacity-50" : ""}`}
+                    >
+                      {results.length ? (
+                        <ResultsList
+                          hits={results}
+                          selectedId={openId}
+                          onOpen={open}
+                          onHover={setHoverId}
+                        />
+                      ) : (
+                        <p className="py-6 text-center text-sm text-white/60">
+                          No emails match all keywords
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
+        )}
+
+        {openId !== null && (
+          <EmailDetail
+            key={openId}
+            id={openId}
+            item={item}
+            error={itemError}
+            onClose={close}
+            onFindCorrelations={findCorrelations}
+            steer={steer}
+            onOpen={open}
+          />
         )}
       </div>
-
-      {openId !== null && (
-        <EmailDetail
-          key={openId}
-          id={openId}
-          item={item}
-          error={itemError}
-          onClose={close}
-          onFindCorrelations={findCorrelations}
-          steer={steer}
-          onOpen={open}
-        />
-      )}
     </main>
   );
 }
