@@ -120,8 +120,7 @@ export default function Library() {
       <div className="flex items-start">
         <Link href="/" aria-label="Spectra home" className="flex min-h-11 shrink-0 items-center gap-2 px-3 pt-3 text-sm font-bold sm:pt-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="" aria-hidden className="h-6 w-auto" />
-          <span className="max-sm:hidden">Spectra</span>
+          <img src="/logo-lockup.svg" alt="" aria-hidden className="h-7 w-auto" />
         </Link>
         <div className="min-w-0 flex-1">
           <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />

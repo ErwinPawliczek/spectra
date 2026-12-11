@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="164.0 298.5 250 250">
+  <rect x="164.0" y="298.5" width="250" height="250" fill="#151515"/>
+  <defs>
+    <clipPath id="sl-sun"><path d="M211.11 449 A86 86 0 1 1 358.89 449 Z"/></clipPath>
+    <clipPath id="sl-refl"><circle cx="285" cy="449" r="86"/></clipPath>
+  </defs>
+  <path fill="#f2f2f2" d="M211.11 449 A86 86 0 1 1 358.89 449 Z"/>
+    <g clip-path="url(#sl-sun)" fill="#151515" fill-opacity="0.16">
+      <circle cx="277.2" cy="391.9" r="2.12"/>
+      <circle cx="279.4" cy="385.5" r="1.75"/>
+      <circle cx="233.3" cy="386.0" r="1.79"/>
+      <circle cx="252.8" cy="334.2" r="1.99"/>
+      <circle cx="310.2" cy="398.7" r="1.27"/>
+      <circle cx="279.1" cy="377.2" r="2.03"/>
+      <circle cx="288.1" cy="401.8" r="1.65"/>
+      <circle cx="311.6" cy="379.3" r="1.41"/>
+      <circle cx="340.8" cy="410.1" r="1.45"/>
+      <circle cx="240.7" cy="358.6" r="1.18"/>
+      <circle cx="328.7" cy="372.2" r="2.03"/>
+      <circle cx="266.4" cy="440.8" r="2.03"/>
+      <circle cx="352.3" cy="380.8" r="2.18"/>
+      <circle cx="268.2" cy="332.0" r="1.79"/>
+      <circle cx="330.7" cy="356.2" r="1.20"/>
+      <circle cx="257.5" cy="441.6" r="1.93"/>
+      <circle cx="333.7" cy="344.9" r="1.72"/>
+      <circle cx="276.4" cy="346.5" r="1.91"/>
+      <circle cx="224.5" cy="402.2" r="1.23"/>
+      <circle cx="247.2" cy="442.4" r="1.98"/>
+      <circle cx="252.9" cy="431.8" r="1.33"/>
+      <circle cx="267.7" cy="428.1" r="1.81"/>
+      <circle cx="219.5" cy="444.7" r="1.33"/>
+      <circle cx="245.4" cy="418.0" r="1.46"/>
+      <circle cx="217.8" cy="394.7" r="1.37"/>
+      <circle cx="301.6" cy="368.7" r="1.60"/>
+      <circle cx="360.3" cy="382.5" r="1.73"/>
+      <circle cx="228.3" cy="434.7" r="2.00"/>
+      <circle cx="243.9" cy="346.3" r="1.91"/>
+      <circle cx="358.8" cy="431.5" r="1.76"/>
+      <circle cx="242.1" cy="409.7" r="1.38"/>
+      <circle cx="338.1" cy="396.4" r="1.42"/>
+      <circle cx="231.8" cy="411.6" r="1.18"/>
+      <circle cx="240.5" cy="391.8" r="2.04"/>
+      <circle cx="303.7" cy="357.5" r="2.11"/>
+      <circle cx="247.1" cy="377.8" r="1.17"/>
+      <circle cx="231.9" cy="368.4" r="1.73"/>
+      <circle cx="224.6" cy="367.5" r="2.08"/>
+      <circle cx="363.8" cy="403.8" r="1.86"/>
+      <circle cx="298.8" cy="340.3" r="1.14"/>
+      <circle cx="318.0" cy="441.4" r="1.12"/>
+      <circle cx="322.8" cy="362.2" r="2.20"/>
+      <circle cx="323.9" cy="433.7" r="1.91"/>
+      <circle cx="318.4" cy="420.6" r="2.11"/>
+      <circle cx="260.7" cy="407.3" r="2.09"/>
+      <circle cx="345.9" cy="374.3" r="1.97"/>
+    </g>
+  <g clip-path="url(#sl-refl)" fill="#f2f2f2">
+      <rect x="197" y="455" width="176" height="4"/>
+      <rect x="197" y="464" width="176" height="4"/>
+      <rect x="197" y="473" width="176" height="4"/>
+      <rect x="197" y="482" width="176" height="4"/>
+      <rect x="197" y="491" width="176" height="4"/>
+      <rect x="197" y="500" width="176" height="4"/>
+      <rect x="197" y="509" width="176" height="4"/>
+      <rect x="197" y="518" width="176" height="4"/>
+      <rect x="197" y="527" width="176" height="1"/>
+  </g>
+  <line x1="186" y1="449" x2="392" y2="449" stroke="#ffffff" stroke-width="2.5" stroke-linecap="butt"/>
+</svg>

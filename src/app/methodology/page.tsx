@@ -5,7 +5,7 @@ import Workflow from "@/components/methodology/Workflow";
 const supabase: [string, string][] = [
   ["Postgres + pgvector", "384-d gte-small embeddings, HNSW index, inner-product (<#>) nearest-neighbor search."],
   ["Full-text search", "Generated tsvector + GIN index, fused with vector rank (reciprocal-rank fusion) for hybrid retrieval."],
-  ["SQL RPC analysis", "match_items, search_items, item_scores, trend, echoes, companions run in-database, not in the browser."],
+  ["SQL RPC analysis", "search_chips, match_items, item_scores, item_trend, item_echoes and sender_companions run in-database, not in the browser."],
   ["Edge Functions", "embed runs Supabase AI's built-in gte-small at the edge (no external embedding API, cached in query_cache); rewrite/analyze call Claude Haiku."],
   ["Edge Function secrets", "The Anthropic key lives only as a Supabase secret, never in the client."],
   ["Row Level Security", "Publishable key via the Data API: anon is read-only; writes happen only through functions."],
@@ -19,53 +19,45 @@ const sections: { title: string; body: ReactNode; formula?: string }[] = [
     formula: "e = embed(email),  e ∈ ℝ³⁸⁴,  ‖e‖ = 1",
   },
   {
-    title: "Directions",
-    body: "A direction is the difference between a positive and a negative phrase.",
-    formula: "d = normalize(embed(positive) - embed(negative))",
+    title: "Search",
+    body: "Keyword chips filter to emails containing the terms with Postgres full-text search. Vector chips are embedded at the edge and ranked by cosine similarity with pgvector (HNSW, inner product). With both kinds of chip, the keyword matches constrain the vector ranking.",
+    formula: "q = embed(vector chips)\nsimilarity(e, q) = e · q",
   },
   {
-    title: "Steering",
-    body: "The query vector q is pushed along d by strength α, followed by nearest-neighbor search (HNSW, inner product).",
-    formula: "v' = normalize(q + α · d)\nresults = argmax_e (e · v')",
+    title: "Email popup",
+    body: "Opening a match shows the email as a draggable popup, next to a 3D view of its 384-dimensional vector and its tone scores: the email's percentile on each tone axis within the database.",
   },
   {
-    title: "Tone score",
-    body: "The tone of an email along a direction is a dot product.",
-    formula: "score(e, d) = e · d",
+    title: "Manipulate",
+    body: "+ Vector and − Vector chips, each with a strength, describe how the email should change. Claude Haiku writes a synthetic rewrite that moves the email toward the + criteria and away from the − criteria. The rewrite is embedded again and scored on the same tone axes, so the before/after tone scores show what changed.",
   },
   {
-    title: "2D map",
-    body: "The map is a PCA of all embeddings. Steered vectors are projected onto the same axes.",
-    formula: "x = (v - mean) · pc1\ny = (v - mean) · pc2",
-  },
-  {
-    title: "Find Vector Correlations",
+    title: "Analyze vector in database",
     body: (
       <ul className="list-['-_'] space-y-2 pl-4">
         <li>
-          Timeline: weekly average score over 2001, with event markers: Skilling
-          resigns (Aug 14, 2001), Q3 loss (Oct 16, 2001), bankruptcy (Dec 2,
-          2001).
+          Over time (item_trend): the weekly average similarity of all emails to
+          this email, with event lines for Skilling resigns (Aug 14, 2001), Q3
+          loss (Oct 16, 2001) and bankruptcy (Dec 2, 2001).
         </li>
         <li>
-          Echoes: later emails that score high on the direction and are close in
-          meaning.
+          Echoes (item_echoes): the nearest emails in meaning that were sent at
+          other times.
         </li>
         <li>
-          Companions: Pearson correlation between direction scores across emails.
+          Companions (sender_companions): the senders whose emails cluster
+          closest to this one.
+        </li>
+        <li>
+          Analyst note: Claude Haiku summarizes the timeline and companions.
         </li>
       </ul>
     ),
-    formula:
-      "weekly(w, d) = mean{ e · d : e sent in week w }\ncompanion(d₁, d₂) = pearson(E · d₁, E · d₂)",
-  },
-  {
-    title: "Rewrite and analyst note",
-    body: "Both are written by Claude Haiku, grounded in the nearest real emails.",
+    formula: "weekly(w) = mean{ e · v : e sent in week w }",
   },
   {
     title: "Limits",
-    body: "Scores are relative, not absolute. Correlation is not causation. The data is a sample of about 4k Enron emails.",
+    body: "Scores are relative, not absolute. Similarity is not causation. Rewrites are synthetic, not real emails. The data is a sample of about 4k Enron emails.",
   },
 ];
 

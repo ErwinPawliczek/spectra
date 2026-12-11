@@ -28,28 +28,29 @@ const steps: Step[] = [
   {
     title: "Search",
     detail:
-      "Keyword: Postgres full-text search. Vector: Edge Function embeds the query with Supabase AI gte-small",
+      "Keyword chips filter with Postgres full-text search. Vector chips: the Edge Function embeds the query with Supabase AI gte-small, then pgvector ranks by meaning",
     brands: ["postgresql", "supabase"],
   },
   {
-    title: "Steering",
-    detail: "Push the query along a tone direction by strength α",
-    formula: "v' = normalize(q + α · d)",
-    brands: [],
+    title: "Email popup",
+    detail: "Open a match as a draggable popup: the email, its 3D vector and its tone scores",
+    brands: ["threedotjs"],
   },
   {
-    title: "Analysis SQL RPCs",
-    detail: "Trend over time, echoes, companions, computed in the database",
-    brands: ["supabase", "postgresql"],
-  },
-  {
-    title: "Claude Haiku rewrite + analyst note",
-    detail: "Edge Function; the Anthropic key is kept as a Supabase secret",
+    title: "Manipulate",
+    detail:
+      "+ Vector and − Vector chips with strengths. Claude Haiku writes a synthetic rewrite, then before/after tone scores are compared",
     brands: ["anthropic", "supabase"],
   },
   {
+    title: "Analyze vector in database",
+    detail:
+      "SQL functions item_trend, item_echoes and sender_companions: weekly timeline with event lines, echoes, companions. Claude Haiku writes the analyst note",
+    brands: ["supabase", "postgresql", "anthropic"],
+  },
+  {
     title: "Next.js on Vercel UI",
-    detail: "Library, steering map, timeline and email view",
+    detail: "Library map, search chips, email popup, Manipulate and Analyze",
     brands: ["nextdotjs", "vercel", "typescript", "tailwindcss", "threedotjs"],
   },
 ];
