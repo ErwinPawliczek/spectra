@@ -119,10 +119,10 @@ export default function Library() {
       <h1 className="sr-only">Library</h1>
       <div aria-hidden className="fixed inset-0 -z-10">
         <div className={`${FADE} ${active ? "opacity-0" : "opacity-100"}`}>
-          <AsciiVideo name="map" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
+          <AsciiVideo name="steer" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
         </div>
         <div className={`${FADE} ${active ? "opacity-100" : "opacity-0"}`}>
-          <AsciiVideo name="steer" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
+          <AsciiVideo name="timeline" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
         </div>
         <div className="absolute inset-0 bg-[#050505]/50" />
       </div>
