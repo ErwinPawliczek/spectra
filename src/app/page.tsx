@@ -1,27 +1,19 @@
 import PopButton from "@/components/PopButton";
+import AsciiVideo from "@/components/AsciiVideo";
 
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-20 text-center">
       <div aria-hidden className="fixed inset-0 -z-10 bg-[#050505]">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="size-full object-cover opacity-35 motion-reduce:hidden"
-        >
-          <source src="/ascii/bg.webm" type="video/webm" />
-          <source src="/ascii/bg.mp4" type="video/mp4" />
-        </video>
-        <div className="ascii-overlay absolute inset-0" />
+        <AsciiVideo name="bg" opacity={0.95} className="absolute inset-0 size-full" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,5,5,0.7)_0%,rgba(5,5,5,0.25)_35%,transparent_60%)]" />
       </div>
 
-      <h1 className="text-5xl font-bold tracking-tight sm:text-7xl">Spectra</h1>
-      <p className="max-w-md text-white/70">
+      <h1 className="sr-only">Spectra</h1>
+      <p className="max-w-md text-sm text-white/60">
         Spectra gives meaning a steering wheel.
       </p>
-      <PopButton href="/library" className="btn-reveal mt-4 px-6">
+      <PopButton href="/library" className="btn-reveal px-8 py-4 text-lg">
         Enter Enron library
       </PopButton>
     </main>

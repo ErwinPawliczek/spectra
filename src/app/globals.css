@@ -32,6 +32,7 @@ body {
 }
 
 @layer components {
+  /* Shared button style: neo-brutalist hard shadow. Edit here to restyle every button. */
   .btn-pop {
     display: inline-flex;
     min-height: 44px;
@@ -40,47 +41,34 @@ body {
     justify-content: center;
     padding: 0.5rem 1rem;
     border: 1px solid rgb(255 255 255 / 0.3);
-    background: transparent;
+    background: #050505;
     cursor: pointer;
-    transition-property: transform, box-shadow, opacity, filter, border-color;
-    transition-duration: 150ms;
+    box-shadow: 0 0 0 0 #fff;
+    transition-property: transform, box-shadow, opacity, border-color;
+    transition-duration: 120ms;
     transition-timing-function: ease-out;
   }
 
   .btn-pop:hover,
-  .btn-pop:active {
-    transform: translateY(-2px) scale(1.03);
-    box-shadow: 0 6px 18px rgb(255 255 255 / 0.18);
+  .btn-pop:active,
+  .btn-pop:focus-visible {
+    transform: translate(-4px, -4px);
+    box-shadow: 6px 6px 0 0 #fff;
+    border-color: #fff;
   }
 
   /* Landing CTA: dimmed on desktop until hovered or focused. */
   @media (hover: hover) and (min-width: 768px) {
-    .btn-pop.btn-reveal {
-      opacity: 0.6;
-    }
-
+    .btn-pop.btn-reveal { opacity: 0.6; }
     .btn-pop.btn-reveal:hover,
-    .btn-pop.btn-reveal:focus-visible {
-      opacity: 1;
-      filter: brightness(1.25);
-      border-color: #fff;
-      transform: translateY(-2px) scale(1.08);
-      box-shadow: 0 0 24px rgb(255 255 255 / 0.35);
-    }
+    .btn-pop.btn-reveal:focus-visible { opacity: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn-pop,
-    .btn-pop.btn-reveal {
-      transition: none;
-    }
-
+    .btn-pop { transition: none; }
     .btn-pop:hover,
     .btn-pop:active,
-    .btn-pop.btn-reveal:hover,
-    .btn-pop.btn-reveal:focus-visible {
-      transform: none;
-    }
+    .btn-pop:focus-visible { transform: none; }
   }
 
   /* Scanlines + faint character-grid noise; stands in when the video is missing. */
@@ -111,5 +99,47 @@ body {
   }
   to {
     background-position: -200% 0;
+  }
+}
+
+/* Library: fade in, and a sheet that rises (mobile) or slides in (desktop). */
+.anim-fade {
+  animation: fade-in 180ms ease-out;
+}
+
+.anim-sheet {
+  animation: sheet-up 220ms ease-out;
+}
+
+@media (min-width: 768px) {
+  .anim-sheet {
+    animation-name: drawer-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade,
+  .anim-sheet {
+    animation: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
   }
 }
