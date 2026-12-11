@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import AsciiVideo from "@/components/AsciiVideo";
 import ChipBar, { type ChipType } from "@/components/library/ChipBar";
 import EmailDetail from "@/components/library/EmailDetail";
@@ -104,7 +105,7 @@ export default function Library() {
         : "";
 
   return (
-    <main className="relative flex h-[calc(100dvh-4.75rem)] w-full flex-col overflow-hidden border-t border-white/10 sm:h-[calc(100dvh-5rem)]">
+    <main className="relative flex h-dvh w-full flex-col overflow-hidden">
       <h1 className="sr-only">Library</h1>
       <div aria-hidden className="fixed inset-0 -z-10">
         <div className={`${FADE} ${active ? "opacity-0" : "opacity-100"}`}>
@@ -116,7 +117,16 @@ export default function Library() {
         <div className="absolute inset-0 bg-[#050505]/50" />
       </div>
 
-      <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />
+      <div className="flex items-start">
+        <Link href="/" aria-label="Spectra home" className="flex min-h-11 shrink-0 items-center gap-2 px-3 pt-3 text-sm font-bold sm:pt-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="" aria-hidden className="h-6 w-auto" />
+          <span className="max-sm:hidden">Spectra</span>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />
+        </div>
+      </div>
 
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
