@@ -10,6 +10,7 @@ import { add, normalize, scale } from "@/lib/vec";
 import Analysis from "./Analysis";
 import Manipulate, { type VectorChip } from "./Manipulate";
 import Popup from "./Popup";
+import VectorValues from "./VectorValues";
 
 const VectorTerrain = dynamic(() => import("./VectorTerrain"), {
   ssr: false,
@@ -137,6 +138,7 @@ export default function EmailDetail({ item, id, error, onClose, onOpen }: Props)
                     ? `manipulated · ${chips.map((c) => `${c.sign > 0 ? "+" : "−"}${c.label} ${c.strength.toFixed(2)}`).join(" · ")}`
                     : "original vector"}
                 </p>
+                <VectorValues vector={v} />
               </div>
             </div>
           </Scrollable>
