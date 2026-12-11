@@ -12,12 +12,14 @@ export default function Home() {
 
       <h1 className="sr-only">Spectra</h1>
       <div className="flex flex-col items-center gap-6 md:flex-1">
-        <p className="max-w-md text-sm text-[#ffffff] opacity-100">
-          Search the Enron emails by meaning, then reshape them with vectors.
-        </p>
-        <PopButton href="/library" className="px-8 py-4 text-lg !border-white !bg-white !text-black">
-          Enter Enron library
-        </PopButton>
+        <div className="inline-flex w-max max-w-full flex-col items-stretch gap-4">
+          <p className="w-0 min-w-full text-left text-sm text-[#ffffff] opacity-100">
+            Search the Enron emails by vibes, then analyze the vibes and change them.
+          </p>
+          <PopButton href="/library" className="px-8 py-4 text-lg !border-white !bg-white !text-black">
+            Enter Enron library
+          </PopButton>
+        </div>
       </div>
       <div className="w-full md:order-first md:w-[40%] md:shrink-0">
         <Description />

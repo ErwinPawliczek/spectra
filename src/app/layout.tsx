@@ -11,7 +11,7 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Spectra",
-  description: "Search the Enron emails by meaning, then reshape them with vectors.",
+  description: "Search the Enron emails by vibes, then analyze the vibes and change them.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
