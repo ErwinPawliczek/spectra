@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AsciiVideo from "@/components/AsciiVideo";
+import Breadcrumbs from "@/components/library/Breadcrumbs";
 import EmailDetail from "@/components/library/EmailDetail";
 import MapCanvas from "@/components/library/MapCanvas";
 import ResultsList, { ResultsSkeleton } from "@/components/library/ResultsList";
+import { useSteer } from "@/components/library/useSteer";
 import PopButton from "@/components/PopButton";
 import {
   embed,
@@ -34,11 +37,13 @@ export default function Library() {
 
   const [points, setPoints] = useState<MapPoint[]>([]);
   const [mapError, setMapError] = useState(false);
-  const [gifFailed, setGifFailed] = useState(false);
 
   const [openId, setOpenId] = useState<number | null>(null);
   const [item, setItem] = useState<Item | null>(null);
   const [itemError, setItemError] = useState<string | null>(null);
+
+  const steer = useSteer(item);
+  const resetSteer = steer.reset;
 
   const timer = useRef<number>(undefined);
   const searchSeq = useRef(0);
@@ -80,6 +85,7 @@ export default function Library() {
     const seq = ++openSeq.current;
     setOpenId(id);
     setItem(null);
+    resetSteer();
     setItemError(null);
     // Mobile: bring the map above the bottom sheet so the ring is visible.
     if (window.matchMedia("(max-width: 767px)").matches) {
@@ -98,7 +104,8 @@ export default function Library() {
     openSeq.current++;
     setOpenId(null);
     setItem(null);
-  }, []);
+    resetSteer();
+  }, [resetSteer]);
 
   const highlights = useMemo(() => hits ?? [], [hits]);
   // The search hit has coordinates before the full email arrives.
@@ -111,8 +118,15 @@ export default function Library() {
   );
 
   return (
-    <main className="relative flex w-full flex-1 flex-col md:grid md:h-[calc(100dvh-4.75rem)] md:flex-none md:grid-cols-[420px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:border-t md:border-white/10">
-      <div className="min-w-0 p-4 md:col-start-1 md:row-start-1 md:border-r md:border-white/10">
+    <main
+      className={`relative flex w-full flex-1 flex-col ${openId === null ? "" : "max-md:pb-[55dvh]"} md:grid md:h-[calc(100dvh-4.75rem)] md:flex-none md:grid-cols-[420px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:border-t md:border-white/10`}
+    >
+      <div aria-hidden className="fixed inset-0 -z-10">
+        <AsciiVideo name="map" opacity={0.6} className="absolute inset-0 size-full motion-reduce:hidden" />
+        <div className="absolute inset-0 bg-[#050505]/35" />
+      </div>
+
+      <div className="min-w-0 bg-[#050505]/90 p-4 md:col-start-1 md:row-start-1 md:border-r md:border-white/10">
         <form
           role="search"
           className="flex gap-2"
@@ -147,18 +161,31 @@ export default function Library() {
         </div>
       </div>
 
-      <div ref={mapRef} className="relative h-[45vh] shrink-0 border-y border-white/10 md:col-start-2 md:row-span-2 md:row-start-1 md:h-auto md:border-y-0">
-        <MapCanvas points={points} highlights={highlights} selected={selected} />
-        {!points.length && (
-          <p role="status" className="absolute bottom-2 left-3 text-xs text-white/40">
-            {mapError ? "map unavailable" : "loading map…"}
-          </p>
-        )}
+      <div
+        ref={mapRef}
+        className="relative flex h-[45vh] min-w-0 shrink-0 flex-col border-y border-white/10 bg-[#050505]/50 md:col-start-2 md:row-span-2 md:row-start-1 md:h-auto md:min-h-0 md:border-y-0"
+      >
+        {openId !== null && <Breadcrumbs steer={steer} />}
+        <div className="relative min-h-0 flex-1">
+          <MapCanvas
+            points={points}
+            highlights={highlights}
+            selected={selected}
+            cursor={steer.cursor}
+            near={steer.near}
+            trailKey={openId}
+          />
+          {!points.length && (
+            <p role="status" className="absolute bottom-2 left-3 text-xs text-white/40">
+              {mapError ? "map unavailable" : "loading map…"}
+            </p>
+          )}
+        </div>
       </div>
 
       <div
         aria-live="polite"
-        className="min-w-0 p-4 md:col-start-1 md:row-start-2 md:overflow-y-auto md:border-r md:border-white/10 md:pt-2"
+        className="min-w-0 bg-[#050505]/90 p-4 md:col-start-1 md:row-start-2 md:overflow-y-auto md:border-r md:border-white/10 md:pt-2"
       >
         {loading ? (
           <ResultsSkeleton />
@@ -175,19 +202,6 @@ export default function Library() {
           </>
         ) : (
           <div className="anim-fade flex flex-col items-center gap-4 py-6 text-center">
-            {!gifFailed && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src="/ascii/map.gif"
-                alt=""
-                className="max-w-full opacity-70 motion-reduce:hidden"
-                // An error can fire before hydration, so check on mount too.
-                ref={(el) => {
-                  if (el?.complete && !el.naturalWidth) setGifFailed(true);
-                }}
-                onError={() => setGifFailed(true)}
-              />
-            )}
             <p className="text-sm text-white/60">
               {hits ? "No matches. " : ""}try: {EXAMPLES.join(", ")}
             </p>
@@ -203,6 +217,8 @@ export default function Library() {
           error={itemError}
           onClose={close}
           onFindCorrelations={findCorrelations}
+          steer={steer}
+          onOpen={open}
         />
       )}
     </main>

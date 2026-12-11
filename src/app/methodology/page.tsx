@@ -1,4 +1,15 @@
 import type { ReactNode } from "react";
+import AsciiVideo from "@/components/AsciiVideo";
+
+const supabase: [string, string][] = [
+  ["Postgres + pgvector", "384-d gte-small embeddings, HNSW index, inner-product (<#>) nearest-neighbor search."],
+  ["Full-text search", "Generated tsvector + GIN index, fused with vector rank (reciprocal-rank fusion) for hybrid retrieval."],
+  ["SQL RPC analysis", "match_items, search_items, item_scores, trend, echoes, companions run in-database, not in the browser."],
+  ["Edge Functions", "embed runs Supabase AI's built-in gte-small at the edge (no external embedding API, cached in query_cache); rewrite/analyze call Claude Haiku."],
+  ["Edge Function secrets", "The Anthropic key lives only as a Supabase secret, never in the client."],
+  ["Row Level Security", "Publishable key via the Data API: anon is read-only; writes happen only through functions."],
+  ["pg_cron + pg_net", "A cron job pings the embed function every 5 minutes so queries never hit a cold start."],
+];
 
 const sections: { title: string; body: ReactNode; formula?: string }[] = [
   {
@@ -60,10 +71,24 @@ const sections: { title: string; body: ReactNode; formula?: string }[] = [
 export default function Methodology() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+      <div aria-hidden className="fixed inset-0 -z-10">
+        <AsciiVideo name="steer" opacity={0.5} className="absolute inset-0 size-full motion-reduce:hidden" />
+        <div className="absolute inset-0 bg-[#050505]/50" />
+      </div>
       <h1 className="mb-8 text-3xl font-bold">Methodology</h1>
-      <ol className="space-y-8">
+      <section className="mb-8 border border-white bg-[#050505]/90 p-4">
+        <h2 className="mb-3 text-lg font-bold">Built on Supabase</h2>
+        <ul className="space-y-2 text-sm leading-6 text-white/70">
+          {supabase.map(([k, v]) => (
+            <li key={k}>
+              <b className="text-white">{k}</b>: {v}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <ol className="space-y-6">
         {sections.map(({ title, body, formula }, i) => (
-          <li key={title}>
+          <li key={title} className="border border-white/15 bg-[#050505]/90 p-4">
             <h2 className="mb-2 text-lg font-bold">
               {i + 1}. {title}
             </h2>

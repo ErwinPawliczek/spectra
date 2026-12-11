@@ -106,7 +106,10 @@ Deno.serve(async (req) => {
       .join("")
       .trim()
       // The model sometimes adds a subject line despite the prompt.
-      .replace(/^subject:[^\n]*\n\s*/i, "");
+      .replace(/^subject:[^\n]*\n\s*/i, "")
+      // Strip meta preambles like "Subject line omitted as requested." or "Here is the rewritten email:".
+      .replace(/^(?:[^\n]*\b(?:omitted|as requested|here is|here's|rewritten)\b[^\n]*\n+\s*)+/i, "")
+      .trim();
     if (!out) return json({ error: "model returned no text", model }, 502);
 
     return json(mode === "rewrite" ? { text: out, model: data.model } : { note: out, model: data.model });

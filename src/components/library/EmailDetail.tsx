@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import PopButton from "@/components/PopButton";
 import { itemScores, type Item, type ItemScore } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import SteerPanel from "./SteerPanel";
 import ToneBars from "./ToneBars";
+import type { Steer } from "./useSteer";
 
 type Props = {
   item: Item | null;
@@ -12,6 +14,8 @@ type Props = {
   error: string | null;
   onClose: () => void;
   onFindCorrelations: (direction: ItemScore) => void;
+  steer: Steer;
+  onOpen: (id: number) => void;
 };
 
 /** Mount with key={id} so tone state resets between emails. */
@@ -21,6 +25,8 @@ export default function EmailDetail({
   error,
   onClose,
   onFindCorrelations,
+  steer,
+  onOpen,
 }: Props) {
   const [scores, setScores] = useState<ItemScore[] | null>(null);
   const [scoresFailed, setScoresFailed] = useState(false);
@@ -94,14 +100,7 @@ export default function EmailDetail({
               )}
             </div>
 
-            {/* ===== STEER PLACEHOLDER: next step goes here ===== */}
-            <div data-slot="steer">
-              <h3 className="mb-2 text-sm font-bold">Steer</h3>
-              <p className="border border-dashed border-white/20 p-3 text-xs text-white/50">
-                Coming next.
-              </p>
-            </div>
-            {/* ===== END STEER PLACEHOLDER ===== */}
+            <SteerPanel item={item} steer={steer} onOpen={onOpen} />
           </div>
         )}
       </div>
