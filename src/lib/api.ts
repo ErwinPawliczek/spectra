@@ -1,5 +1,5 @@
 import { supabase, SUPABASE_KEY, SUPABASE_URL } from "./supabase";
-import type { Pca, Vec } from "./vec";
+import type { Vec } from "./vec";
 
 export type MapPoint = { id: number; x: number; y: number; sent_at: string };
 
@@ -52,8 +52,13 @@ export type ItemScore = {
 export type RewriteInput = {
   text: string;
   subject?: string;
-  direction: Pick<Direction, "name" | "pos_text" | "neg_text">;
-  alpha: number;
+  chips: {
+    label: string;
+    sign: 1 | -1;
+    strength: number;
+    pos_text?: string;
+    neg_text?: string;
+  }[];
   neighbors: { subject: string; body: string }[];
 };
 
@@ -170,21 +175,6 @@ export async function getDirections(): Promise<Direction[]> {
   return rows.map((r) => ({ ...r, vec: parseVec(r.vec) }));
 }
 
-export async function getPca(): Promise<Pca> {
-  const row = unwrap<{ mean: string; pc1: string; pc2: string }>(
-    await supabase()
-      .from("pca_basis")
-      .select("mean,pc1,pc2")
-      .eq("id", 1)
-      .single(),
-  );
-  return {
-    mean: parseVec(row.mean),
-    pc1: parseVec(row.pc1),
-    pc2: parseVec(row.pc2),
-  };
-}
-
 export async function itemScores(id: number) {
   return unwrap<ItemScore[]>(
     await supabase().rpc("item_scores", { item_id: id }),
@@ -197,34 +187,27 @@ export type Echo = {
   sender: string | null;
   subject: string | null;
   sent_at: string | null;
-  score: number;
   similarity: number;
 };
-export type Companion = { direction_id: number; name: string; r: number };
+export type Companion = { sender: string; n: number; avg_similarity: number; top_subject: string | null };
 
 const timeout = () => AbortSignal.timeout(20000);
 
-export async function trend(dir: Vec) {
+export async function itemTrend(id: number) {
   return unwrap<TrendWeek[]>(
-    await supabase()
-      .rpc("trend", { dir: JSON.stringify(dir), dataset: "enron", threshold_z: 1.0 })
-      .abortSignal(timeout()),
+    await supabase().rpc("item_trend", { item_id: id }).abortSignal(timeout()),
   );
 }
 
-export async function echoes(itemId: number, dir: Vec, k = 8) {
+export async function itemEchoes(id: number, k = 8, minDays = 14) {
   return unwrap<Echo[]>(
-    await supabase()
-      .rpc("echoes", { item_id: itemId, dir: JSON.stringify(dir), k })
-      .abortSignal(timeout()),
+    await supabase().rpc("item_echoes", { item_id: id, k, min_days: minDays }).abortSignal(timeout()),
   );
 }
 
-export async function companions(directionId: number) {
+export async function senderCompanions(id: number, k = 8) {
   return unwrap<Companion[]>(
-    await supabase()
-      .rpc("companions", { direction_id: directionId })
-      .abortSignal(timeout()),
+    await supabase().rpc("sender_companions", { item_id: id, k }).abortSignal(timeout()),
   );
 }
 

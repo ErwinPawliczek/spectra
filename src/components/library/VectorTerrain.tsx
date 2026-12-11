@@ -11,7 +11,13 @@ const TWEEN_MS = 600;
 const STOPS = ["#22c55e", "#22d3ee", "#3b82f6"];
 
 /** A 384-d embedding as a 16×24 surface; heights tween when `vector` changes. */
-export default function VectorTerrain({ vector }: { vector: number[] }) {
+export default function VectorTerrain({
+  vector,
+  className = "h-64",
+}: {
+  vector: number[];
+  className?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const morph = useRef<((v: number[]) => void) | null>(null);
 
@@ -168,7 +174,7 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
         ref={host}
         role="img"
         aria-label="3D surface of the email's embedding"
-        className="h-64 cursor-grab overflow-hidden border border-white/15 bg-black text-xs text-white/50 active:cursor-grabbing"
+        className={`${className} cursor-grab overflow-hidden border border-white/15 bg-black text-xs text-white/50 active:cursor-grabbing`}
       />
       <figcaption className="text-xs text-white/50">
         384-d embedding · 16×24 · height = value

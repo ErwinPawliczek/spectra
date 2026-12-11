@@ -6,3 +6,6 @@ export function formatDate(iso: string | null) {
   const d = new Date(iso);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} ${d.getUTCFullYear()}`;
 }
+
+/** Direction names are stored with underscores. */
+export const label = (name: string) => name.replaceAll("_", " ");

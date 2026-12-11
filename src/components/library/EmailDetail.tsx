@@ -1,16 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PopButton from "@/components/PopButton";
 import { Scrollable } from "@/components/ScrollIndicator";
-import { itemScores, type Item, type ItemScore } from "@/lib/api";
+import type { Item } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import Breadcrumbs from "./Breadcrumbs";
-import Correlations from "./Correlations";
-import SteerPanel from "./SteerPanel";
-import ToneBars from "./ToneBars";
-import type { Steer } from "./useSteer";
+import { add, normalize, scale } from "@/lib/vec";
+import Analysis from "./Analysis";
+import Manipulate, { type VectorChip } from "./Manipulate";
+import Popup from "./Popup";
 
 const VectorTerrain = dynamic(() => import("./VectorTerrain"), {
   ssr: false,
@@ -49,117 +48,115 @@ type Props = {
   id: number;
   error: string | null;
   onClose: () => void;
-  steer: Steer;
   onOpen: (id: number) => void;
 };
 
-/** Mount with key={id} so tone state resets between emails. */
-export default function EmailDetail({
-  item,
-  id,
-  error,
-  onClose,
-  steer,
-  onOpen,
-}: Props) {
-  const [scores, setScores] = useState<ItemScore[] | null>(null);
-  const [scoresFailed, setScoresFailed] = useState(false);
+/** Mount with key={id} so manipulation state resets between emails. */
+export default function EmailDetail({ item, id, error, onClose, onOpen }: Props) {
+  const [chips, setChips] = useState<VectorChip[]>([]);
+  // "closed" keeps it mounted, so a rewrite survives closing the popup.
+  const [manipulate, setManipulate] = useState<"never" | "open" | "closed">("never");
+  const [analyzing, setAnalyzing] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    itemScores(id).then(
-      (s) => live && setScores(s),
-      () => live && setScoresFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, [id]);
+  const base = item?.embedding;
+  const v = useMemo(
+    () =>
+      base && chips.length
+        ? normalize(chips.reduce((sum, c) => add(sum, scale(c.vec, c.sign * c.strength)), base))
+        : base,
+    [base, chips],
+  );
 
-  const [correlate, setCorrelate] = useState<ItemScore | null>(null);
+  const manipulating = manipulate === "open";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (correlate) setCorrelate(null);
+      if (analyzing) setAnalyzing(false);
+      else if (manipulating) setManipulate("closed");
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, correlate]);
+  }, [onClose, analyzing, manipulating]);
+
+  const subject = item ? item.subject || "(no subject)" : "Loading…";
 
   return (
-    <section
-      aria-label="Email"
-      className="anim-sheet fixed inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col border-t border-white/30 bg-[#050505] max-md:static max-md:h-auto max-md:min-w-0 max-md:flex-1 md:absolute md:inset-y-0 md:left-auto md:h-auto md:w-[400px] md:border-t-0 md:border-l lg:w-[min(1100px,90vw)]"
-    >
-      <div className="flex items-start gap-3 border-b border-white/10 p-4">
-        <PopButton onClick={onClose} aria-label="Back" className="shrink-0 text-sm">
-          ← Back
-        </PopButton>
-        <h2 className="line-clamp-3 min-w-0 font-bold break-words">
-          {item ? item.subject || "(no subject)" : "Loading…"}
-        </h2>
-      </div>
-      {/* The drawer covers the map's breadcrumbs on desktop. */}
-      <div className="shrink-0 md:max-lg:hidden">
-        <Breadcrumbs steer={steer} />
-      </div>
-
-      {error ? (
-        <p role="alert" className="p-4 text-sm text-white/70">
-          Could not load this email: {error}
-        </p>
-      ) : !item ? (
-        <div className="shimmer m-4 h-48 border border-white/10" />
-      ) : (
-        // One scroller when stacked; one per column on desktop.
-        <Scrollable
-          className="flex-1"
-          innerClassName="overscroll-contain lg:flex lg:flex-col lg:overflow-hidden"
-        >
-          <div className="anim-fade grid grid-cols-[minmax(0,1fr)] lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
-            <Scrollable innerClassName="p-4 lg:overscroll-contain">
-              <Letter item={item} />
-            </Scrollable>
-
-            <Scrollable
-              className="lg:border-l lg:border-white/10"
-              innerClassName="flex flex-col gap-6 p-4 lg:overscroll-contain [&>*]:shrink-0"
+    <>
+      <Popup
+        name="email"
+        label="Email"
+        onClose={onClose}
+        initial={() => ({ x: 12, y: 92 })}
+        className="h-[92dvh] md:h-[min(700px,calc(100dvh-7rem))] md:w-[min(1010px,max(720px,calc(100vw-440px)))]"
+        title={<h2 className="line-clamp-2 text-sm font-bold break-words">{subject}</h2>}
+        actions={
+          item && (
+            <>
+              <PopButton
+                onClick={() => setManipulate(manipulating ? "closed" : "open")}
+                aria-expanded={manipulating}
+                className="text-xs aria-expanded:!border-white aria-expanded:!bg-white aria-expanded:!text-black"
+              >
+                Manipulate
+              </PopButton>
+              <PopButton onClick={() => setAnalyzing(true)} className="text-xs max-md:flex-1">
+                Analyze vector in database
+              </PopButton>
+            </>
+          )
+        }
+      >
+        {error ? (
+          <p role="alert" className="p-4 text-sm text-white/70">
+            Could not load this email: {error}
+          </p>
+        ) : !item || !v ? (
+          <div className="shimmer m-4 h-48 border border-white/10" />
+        ) : (
+          // One scroller when stacked; one per column on desktop.
+          <Scrollable className="flex-1" innerClassName="overscroll-contain md:flex md:flex-col md:overflow-hidden">
+            <div
+              className={`grid grid-cols-[minmax(0,1fr)] md:min-h-0 md:flex-1 md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] ${
+                manipulating ? "max-md:pb-[55dvh]" : ""
+              }`}
             >
-              {/* Pinned on tall desktops, so steering is seen morphing it. */}
-              <div className="lg:[@media(min-height:800px)]:sticky lg:[@media(min-height:800px)]:-top-4 lg:[@media(min-height:800px)]:z-10 lg:[@media(min-height:800px)]:-my-4 lg:[@media(min-height:800px)]:bg-[#050505] lg:[@media(min-height:800px)]:py-4">
-                <VectorTerrain vector={steer.v ?? item.embedding} />
+              <Scrollable innerClassName="p-4 md:overscroll-contain">
+                <Letter item={item} />
+              </Scrollable>
+
+              {/* On mobile the terrain moves up while manipulating, above the sheet. */}
+              <div className={`flex min-w-0 flex-col gap-2 p-4 md:overflow-auto md:border-l md:border-white/10 ${manipulating ? "max-md:order-first max-md:py-2" : ""}`}>
+                <VectorTerrain
+                  vector={v}
+                  className={manipulating ? "h-44 md:h-[min(420px,50dvh)]" : "h-64 md:h-[min(420px,50dvh)]"}
+                />
+                <p aria-live="polite" className="text-xs text-white/70">
+                  {chips.length
+                    ? `manipulated · ${chips.map((c) => `${c.sign > 0 ? "+" : "−"}${c.label} ${c.strength.toFixed(2)}`).join(" · ")}`
+                    : "original vector"}
+                </p>
               </div>
+            </div>
+          </Scrollable>
+        )}
+      </Popup>
 
-              <div>
-                <h3 className="mb-2 text-sm font-bold">Tone</h3>
-                {scores ? (
-                  <ToneBars scores={scores} onFindCorrelations={setCorrelate} />
-                ) : scoresFailed ? (
-                  <p className="text-xs text-white/60">Tone scores unavailable.</p>
-                ) : (
-                  <div className="shimmer h-40 border border-white/10" />
-                )}
-              </div>
-
-              <SteerPanel item={item} steer={steer} onOpen={onOpen} />
-            </Scrollable>
-          </div>
-        </Scrollable>
-      )}
-
-      {correlate && item && (
-        <Correlations
-          key={correlate.direction_id}
+      {manipulate !== "never" && item && v && (
+        <Manipulate
           item={item}
-          score={correlate}
-          direction={steer.directions?.find((d) => d.id === correlate.direction_id) ?? null}
-          directionsFailed={steer.directionsFailed}
-          onBack={() => setCorrelate(null)}
-          onOpen={onOpen}
+          v={v}
+          chips={chips}
+          setChips={setChips}
+          hidden={!manipulating}
+          onClose={() => setManipulate("closed")}
         />
       )}
-    </section>
+
+      {analyzing && item && (
+        <Analysis key={id} item={item} onOpen={onOpen} onClose={() => setAnalyzing(false)} />
+      )}
+    </>
   );
 }

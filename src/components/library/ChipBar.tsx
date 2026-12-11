@@ -19,9 +19,9 @@ const KINDS = [
 
 export default function ChipBar({ chips, onAdd, onRemove }: Props) {
   return (
-    <div className="relative z-10 flex shrink-0 flex-wrap gap-x-4 border-b border-white/10 bg-[#050505]/90 px-2 py-1">
+    <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-4 border-b border-white/10 bg-[#050505]/90 px-2 py-1">
       {KINDS.map(({ type, label, placeholder }) => (
-        <div key={type} className="flex min-w-0 items-center gap-1 max-md:w-full md:flex-1">
+        <div key={type} className="flex max-w-full min-w-0 items-center gap-1">
           <MorphBox
             label={label}
             placeholder={placeholder}
@@ -29,7 +29,7 @@ export default function ChipBar({ chips, onAdd, onRemove }: Props) {
           />
           <ul
             aria-label={`${label} terms`}
-            className="flex min-w-0 flex-1 gap-3 overflow-x-auto p-1.5"
+            className="flex min-w-0 gap-3 overflow-x-auto p-1.5 empty:hidden"
           >
             {chips[type].map((term) => (
               <li
@@ -72,7 +72,7 @@ function MorphBox({
   return (
     <div
       className={`shrink-0 p-1.5 transition-[width] duration-200 ease-out motion-reduce:transition-none ${
-        open ? "w-60 md:w-72" : "w-48"
+        open ? "w-60 md:w-72" : "w-44"
       }`}
     >
       {open ? (

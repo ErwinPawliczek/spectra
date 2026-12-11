@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AsciiVideo from "@/components/AsciiVideo";
-import Breadcrumbs from "@/components/library/Breadcrumbs";
 import ChipBar, { type ChipType } from "@/components/library/ChipBar";
 import EmailDetail from "@/components/library/EmailDetail";
 import MapCanvas from "@/components/library/MapCanvas";
 import ResultsList from "@/components/library/ResultsList";
 import { useChipSearch } from "@/components/library/useChipSearch";
-import { useSteer } from "@/components/library/useSteer";
 import PopButton from "@/components/PopButton";
 import { Scrollable } from "@/components/ScrollIndicator";
 import {
@@ -40,8 +38,6 @@ export default function Library() {
   const [hoverId, setHoverId] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(true); // mobile results sheet
 
-  const steer = useSteer(item);
-  const resetSteer = steer.reset;
   const openSeq = useRef(0);
 
   const loadMap = useCallback(() => {
@@ -55,7 +51,6 @@ export default function Library() {
     setOpenId(id);
     setItem(null);
     setHoverId(null);
-    resetSteer();
     setItemError(null);
     try {
       const row = await getItem(id);
@@ -69,8 +64,7 @@ export default function Library() {
     openSeq.current++;
     setOpenId(null);
     setItem(null);
-    resetSteer();
-  }, [resetSteer]);
+  }, []);
 
   function addChip(type: ChipType, term: string) {
     setExpanded(true);
@@ -125,28 +119,13 @@ export default function Library() {
       <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />
 
       <div className="relative flex min-h-0 flex-1">
-        <div
-          className={`relative min-w-0 flex-1 ${openId !== null ? "max-md:hidden" : ""}`}
-        >
-          <div
-            className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset} ${
-              // Keeps the map beside the desktop drawer (400px is the hidden list).
-              openId !== null ? "lg:right-[calc(min(1100px,90vw)-400px)]" : ""
-            }`}
-          >
-            {openId !== null && (
-              <div className="shrink-0 lg:hidden">
-                <Breadcrumbs steer={steer} />
-              </div>
-            )}
+        <div className="relative min-w-0 flex-1">
+          <div className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset}`}>
             <div className="relative min-h-0 flex-1">
               <MapCanvas
                 points={points}
                 highlights={highlights}
                 selected={selected}
-                cursor={steer.cursor}
-                near={steer.near}
-                trailKey={openId}
                 dim={results !== null}
                 pulse={pulse}
                 onPick={open}
@@ -178,7 +157,7 @@ export default function Library() {
             aria-label="Top matches"
             className={`anim-sheet flex flex-col bg-[#050505] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-white/30 md:w-[400px] md:shrink-0 md:border-l md:border-white/10 ${
               expanded ? "max-md:h-[55dvh]" : ""
-            } ${openId !== null ? "invisible" : ""}`}
+            }`}
           >
             {active && (
               <>
@@ -242,7 +221,6 @@ export default function Library() {
             item={item}
             error={itemError}
             onClose={close}
-            steer={steer}
             onOpen={open}
           />
         )}
