@@ -12,7 +12,7 @@ export default function Description() {
 
   return (
     <>
-      <section className="w-full max-w-2xl border border-white/20 bg-[#050505]/80 p-5 text-left text-white sm:p-6">
+      <section className="w-full border border-white/20 bg-[#050505]/80 p-5 text-left text-white sm:p-6">
         <h2 className="text-xl font-bold">The Whole Idea</h2>
         <p className="mt-2 text-sm">Embedded vector-based data processing.</p>
         <p className="mt-3 text-sm leading-relaxed text-white/80">
