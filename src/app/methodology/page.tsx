@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import AsciiVideo from "@/components/AsciiVideo";
+import Workflow from "@/components/methodology/Workflow";
 
 const supabase: [string, string][] = [
   ["Postgres + pgvector", "384-d gte-small embeddings, HNSW index, inner-product (<#>) nearest-neighbor search."],
@@ -70,7 +71,7 @@ const sections: { title: string; body: ReactNode; formula?: string }[] = [
 
 export default function Methodology() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
       <div aria-hidden className="fixed inset-0 -z-10">
         <AsciiVideo name="steer" opacity={0.5} className="absolute inset-0 size-full motion-reduce:hidden" />
         <div className="absolute inset-0 bg-[#050505]/50" />
@@ -86,6 +87,7 @@ export default function Methodology() {
           ))}
         </ul>
       </section>
+      <Workflow />
       <ol className="space-y-6">
         {sections.map(({ title, body, formula }, i) => (
           <li key={title} className="border border-white/15 bg-[#050505]/90 p-4">

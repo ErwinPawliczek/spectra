@@ -1,0 +1,111 @@
+/* Methodology workflow diagram. Scoped by .wf-* class names. */
+.wf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+
+.wf-box {
+  border: 1px solid #fff;
+  background: #050505;
+  padding: 0.75rem 0.875rem;
+}
+
+.wf-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+}
+
+.wf-arrow svg {
+  display: block;
+  width: 24px;
+  height: 36px;
+}
+
+.wf-line {
+  stroke: #fff;
+  stroke-width: 1.5;
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.wf-head {
+  fill: #fff;
+}
+
+/* Arrows draw in subtly when scrolled into view (scroll-driven, no JS). */
+@supports (animation-timeline: view()) {
+  .wf-line {
+    animation: wf-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+  .wf-head {
+    animation: wf-fade linear both;
+    animation-timeline: view();
+    animation-range: entry 40% entry 100%;
+  }
+}
+
+/* Fallback for browsers without scroll timelines: draw once on load. */
+@supports not (animation-timeline: view()) {
+  .wf-line {
+    animation: wf-draw 900ms ease-out both;
+  }
+  .wf-head {
+    animation: wf-fade 900ms ease-out both;
+  }
+}
+
+@keyframes wf-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-line,
+  .wf-head {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Desktop: 4 boxes per row, snake order, arrows point right then down then left. */
+@media (min-width: 768px) {
+  .wf-grid {
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .wf-arrow {
+    height: auto;
+    min-height: 36px;
+  }
+  .wf-arrow-h svg {
+    width: 36px;
+    height: 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  .wf-cell {
+    grid-column: var(--c);
+    grid-row: var(--r);
+  }
+}
