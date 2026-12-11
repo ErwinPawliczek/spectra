@@ -19,6 +19,10 @@ type Props = {
 };
 
 const PADDING = 24;
+const ISLAND_R = 40;
+const ISLAND = "#0b0b0b";
+const DOT_R = 1; // 2px diameter
+const HOVER_R = 1.5; // 3px diameter
 const PICK_PX = 10;
 const PULSE_MS = 900;
 
@@ -33,6 +37,7 @@ export default function MapCanvas({
   const ref = useRef<HTMLCanvasElement>(null);
   // Topic labels; the map still works without them.
   const [clusters, setClusters] = useState<MapCluster[]>([]);
+  const [hover, setHover] = useState<Dot | null>(null);
   useEffect(() => {
     mapClusters().then(setClusters, () => {});
   }, []);
@@ -77,14 +82,18 @@ export default function MapCanvas({
       if (!all.length) return;
 
       // One scale for both axes keeps distances honest.
+      const small0 = width < 640;
+      const gutterL = small0 ? 76 : 170;
+      const gutterR = small0 ? 76 : 170;
       const k = Math.min(
-        (width - 2 * PADDING) / (maxX - minX || 1),
+        (width - gutterL - gutterR - 2 * ISLAND_R * 0.5) / (maxX - minX || 1),
         (height - 2 * PADDING) / (maxY - minY || 1),
       );
+      const cx0 = gutterL + (width - gutterL - gutterR) / 2;
       const clamp = (n: number, max: number) =>
         Math.min(max - 8, Math.max(8, n));
       const sx = (x: number) =>
-        clamp(width / 2 + (x - (minX + maxX) / 2) * k, width);
+        clamp(cx0 + (x - (minX + maxX) / 2) * k, width);
       const sy = (y: number) =>
         clamp(height / 2 - (y - (minY + maxY) / 2) * k, height);
 
@@ -108,101 +117,118 @@ export default function MapCanvas({
         const o = off.getContext("2d")!;
         o.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // Density glow: points are splatted into a coarse float grid with a
-        // gaussian kernel, tone-mapped, then upscaled smoothly. Cheap on
-        // phones and free of 8-bit banding.
-        const cell = 3;
-        const gw = Math.max(2, Math.ceil(width / cell));
-        const gh = Math.max(2, Math.ceil(height / cell));
-        const grid = new Float32Array(gw * gh);
-        const sigma = Math.max(14, Math.min(30, Math.min(width, height) / 22)) / cell / 2;
-        const rad = Math.ceil(sigma * 3);
-        const kern: number[] = [];
-        for (let j = -rad; j <= rad; j++)
-          for (let i = -rad; i <= rad; i++) kern.push(Math.exp(-(i * i + j * j) / (2 * sigma * sigma)));
+        // Clean dark island: a solid disc under every point hides the ASCII
+        // background within ISLAND_R of any email.
+        o.fillStyle = ISLAND;
         for (const p of points) {
-          const gx = Math.round(sx(p.x) / cell);
-          const gy = Math.round(sy(p.y) / cell);
-          let k = 0;
-          for (let j = -rad; j <= rad; j++) {
-            const yy = gy + j;
-            for (let i = -rad; i <= rad; i++, k++) {
-              const xx = gx + i;
-              if (xx >= 0 && xx < gw && yy >= 0 && yy < gh) grid[yy * gw + xx] += kern[k];
-            }
-          }
+          o.beginPath();
+          o.arc(sx(p.x), sy(p.y), ISLAND_R, 0, Math.PI * 2);
+          o.fill();
         }
-        const nz = Array.from(grid).filter((v) => v > 0.02).sort((u, v) => u - v);
-        const ref = nz.length ? nz[Math.floor(nz.length * 0.97)] : 1;
-        const glow = document.createElement("canvas");
-        glow.width = gw;
-        glow.height = gh;
-        const g = glow.getContext("2d")!;
-        const img = g.createImageData(gw, gh);
-        const top = dim ? 0.5 : 0.9;
-        for (let n = 0; n < grid.length; n++) {
-          const v = Math.pow(Math.min(1, grid[n] / ref), 0.6);
-          const o4 = n * 4;
-          img.data[o4] = 70 + 165 * v;
-          img.data[o4 + 1] = 78 + 162 * v;
-          img.data[o4 + 2] = 100 + 155 * v;
-          img.data[o4 + 3] = 255 * top * v;
+
+        // Sharp crisp dots, no blur.
+        o.fillStyle = dim ? "rgba(255,255,255,0.55)" : "#fff";
+        for (const p of points) {
+          o.beginPath();
+          o.arc(sx(p.x), sy(p.y), DOT_R, 0, Math.PI * 2);
+          o.fill();
         }
-        g.putImageData(img, 0, 0);
-        o.imageSmoothingEnabled = true;
-        o.imageSmoothingQuality = "high";
-        o.drawImage(glow, 0, 0, gw * cell, gh * cell);
 
-        // Very faint tiny points.
-        o.fillStyle = `rgba(255,255,255,${dim ? 0.1 : 0.22})`;
-        for (const p of points) o.fillRect(sx(p.x) - 0.5, sy(p.y) - 0.5, 1, 1);
-
-        // Topic labels at the cluster centers, largest first, skipping overlaps.
+        // Callout labels: a column on the left and on the right, each sorted by
+        // cluster y and spaced evenly, with a short vertical jog then a
+        // horizontal run out past the island edge.
         const small = width < 640;
-        const fs = small ? 8 : 10;
+        const fs = small ? 7 : 10;
         o.font = `${fs}px var(--font-jetbrains), ui-monospace, monospace`;
         o.textBaseline = "middle";
-        o.textAlign = "center";
-        const placed: [number, number, number, number][] = [];
-        for (const c of [...clusters].sort((p, q) => q.n - p.n)) {
-          const text = c.label.toUpperCase();
-          const lines = small && text.length > 14 ? text.split(" ").reduce<string[]>((acc, wd) => {
-            const last = acc[acc.length - 1];
-            if (last !== undefined && last.length + wd.length < 12) acc[acc.length - 1] = `${last} ${wd}`;
-            else acc.push(wd);
-            return acc;
-          }, []) : [text];
-          const cw = Math.max(...lines.map((t) => t.length)) * fs * 0.62 + (small ? 0 : lines[0].length * 1.2);
-          const ch = lines.length * (fs + 3);
-          const cx = Math.min(width - cw / 2 - 4, Math.max(cw / 2 + 4, sx(c.cx)));
-          const cy = Math.min(height - ch / 2 - 4, Math.max(ch / 2 + 4, sy(c.cy)));
-          const box: [number, number, number, number] = [cx - cw / 2 - 4, cy - ch / 2 - 2, cx + cw / 2 + 4, cy + ch / 2 + 2];
-          if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
-          placed.push(box);
-          o.fillStyle = "rgba(255,255,255,0.95)";
-          o.strokeStyle = "rgba(0,0,0,0.9)";
-          o.lineWidth = 2.5;
-          o.lineJoin = "round";
-          lines.forEach((t, i) => {
-            const y = cy + (i - (lines.length - 1) / 2) * (fs + 3);
-            if (!small) {
-              const sp = (o as unknown as { letterSpacing?: string });
-              sp.letterSpacing = "1.2px";
-            }
-            o.strokeText(t, cx, y);
-            o.fillText(t, cx, y);
-          });
-          (o as unknown as { letterSpacing?: string }).letterSpacing = "0px";
+        const charW = fs * 0.62 + (small ? 0 : 1);
+        if (clusters.length && points.length) {
+          const mid = (minX + maxX) / 2;
+          const sides: Record<"l" | "r", MapCluster[]> = { l: [], r: [] };
+          for (const c of clusters) sides[c.cx < mid ? "l" : "r"].push(c);
+          const PAD = small ? 3 : 12;
+          const GAP = small ? 4 : 8;
+          // Island extent.
+          let iL = Infinity, iR = -Infinity, iT = Infinity, iB = -Infinity;
+          for (const p of points) {
+            iL = Math.min(iL, sx(p.x)); iR = Math.max(iR, sx(p.x));
+            iT = Math.min(iT, sy(p.y)); iB = Math.max(iB, sy(p.y));
+          }
+          iL -= ISLAND_R; iR += ISLAND_R; iT -= ISLAND_R; iB += ISLAND_R;
+          for (const side of ["l", "r"] as const) {
+            const list = sides[side].sort((p, q) => sy(p.cy) - sy(q.cy));
+            if (!list.length) continue;
+            const avail = (side === "l" ? iL : width - iR) - PAD - GAP - 6;
+            const wrap = small && Math.max(...list.map((c) => o.measureText(c.label.toUpperCase()).width)) > avail;
+            const linesOf = (c: MapCluster) => {
+              const t = c.label.toUpperCase();
+              if (!wrap) return [t];
+              const words = t.split(" ");
+              const out: string[] = [];
+              for (const wd of words) {
+                const last = out[out.length - 1];
+                if (last !== undefined && (last + " " + wd).length <= 11) out[out.length - 1] = last + " " + wd;
+                else out.push(wd);
+              }
+              return out;
+            };
+            const colW = Math.max(...list.map((c) => Math.max(...linesOf(c).map((t) => o.measureText(t).width + (small ? 0 : t.length)))));
+            // Labels hug the viewport edge; the line ends just before the text.
+            const endX = side === "l" ? PAD + colW + GAP : width - PAD - colW - GAP;
+            // Label rows: evenly spaced, centered on the clusters' mean y.
+            const lh = fs + 2;
+            const blockH = list.map((c) => linesOf(c).length * lh);
+            const step = Math.max(...blockH) + (small ? 5 : 10);
+            // Rows sit at their cluster's y, pushed apart only where they collide.
+            const ys = list.map((c) => sy(c.cy));
+            for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + step);
+            const over = ys[ys.length - 1] - (height - 12);
+            if (over > 0) for (let i = 0; i < ys.length; i++) ys[i] -= over;
+            for (let i = ys.length - 2; i >= 0; i--) ys[i] = Math.min(ys[i], ys[i + 1] - step);
+            if (ys[0] < 12) { const d = 12 - ys[0]; for (let i = 0; i < ys.length; i++) ys[i] += d; }
+            o.strokeStyle = "rgba(255,255,255,0.6)";
+            o.lineWidth = 1;
+            list.forEach((c, i) => {
+              const ly = Math.round(ys[i]) + 0.5;
+              const cx = sx(c.cx);
+              const cy = sy(c.cy);
+              o.beginPath();
+              o.moveTo(cx, cy);
+              if (Math.abs(ly - cy) > 0.6) o.lineTo(cx, ly);
+              o.lineTo(endX, ly);
+              o.stroke();
+              o.fillStyle = "#fff";
+              o.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+              o.textAlign = side === "l" ? "right" : "left";
+              const tx = side === "l" ? endX - GAP : endX + GAP;
+              const lines = linesOf(c);
+              if (!small) (o as unknown as { letterSpacing?: string }).letterSpacing = "1px";
+              lines.forEach((t, j) => o.fillText(t, tx, ly + (j - (lines.length - 1) / 2) * lh));
+              (o as unknown as { letterSpacing?: string }).letterSpacing = "0px";
+            });
+          }
         }
         layer.current = { key, points, clusters, canvas: off };
       }
       ctx.drawImage(layer.current.canvas, 0, 0, width, height);
 
-      ctx.shadowColor = "#fff";
-      ctx.shadowBlur = 12;
+      // Search matches: brighter, larger, with a thin ring.
       ctx.fillStyle = "#fff";
-      for (const p of highlights) dot(p, 3.2);
-      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 1;
+      for (const p of highlights) {
+        dot(p, 2.6);
+        ctx.beginPath();
+        ctx.arc(sx(p.x), sy(p.y), 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Hovered dot grows to 3px.
+      if (hover) {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(sx(hover.x), sy(hover.y), HOVER_R, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       let moving = false;
       if (selected) {
@@ -218,9 +244,7 @@ export default function MapCanvas({
       if (pulse) {
         const t = still ? 0.4 : (time % PULSE_MS) / PULSE_MS;
         ctx.fillStyle = "#fff";
-        ctx.shadowBlur = 16;
         dot(pulse, 4.5);
-        ctx.shadowBlur = 0;
         ctx.strokeStyle = `rgba(255,255,255,${1 - t * 0.9})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -240,7 +264,7 @@ export default function MapCanvas({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [points, highlights, selected, dim, pulse, clusters]);
+  }, [points, highlights, selected, dim, pulse, clusters, hover]);
 
   /** Nearest dot within PICK_PX; highlighted dots win over the backdrop. */
   function pick(e: React.MouseEvent<HTMLCanvasElement>) {
@@ -274,8 +298,12 @@ export default function MapCanvas({
         if (id !== null) onPick(id);
       }}
       onMouseMove={(e) => {
-        e.currentTarget.style.cursor = pick(e) === null ? "default" : "pointer";
+        const id = pick(e);
+        e.currentTarget.style.cursor = id === null ? "default" : "pointer";
+        const p = id === null ? null : (points.find((q) => q.id === id) ?? highlights.find((q) => q.id === id) ?? null);
+        setHover((h) => ((h?.id ?? null) === (p?.id ?? null) ? h : (p as Dot | null)));
       }}
+      onMouseLeave={() => setHover(null)}
       aria-label={`Map of ${points.length} emails, ${highlights.length} highlighted`}
       className="absolute inset-0 size-full"
     />
