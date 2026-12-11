@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import Header from "@/components/Header";
+import ScrollIndicator from "@/components/ScrollIndicator";
 import "./globals.css";
 
 const jetbrains = JetBrains_Mono({
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col font-mono">
         <Header />
         {children}
+        <ScrollIndicator />
       </body>
     </html>
   );

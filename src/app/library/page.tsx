@@ -10,6 +10,7 @@ import ResultsList from "@/components/library/ResultsList";
 import { useChipSearch } from "@/components/library/useChipSearch";
 import { useSteer } from "@/components/library/useSteer";
 import PopButton from "@/components/PopButton";
+import { Scrollable } from "@/components/ScrollIndicator";
 import {
   getItem,
   mapPoints,
@@ -131,8 +132,17 @@ export default function Library() {
 
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <div className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset}`}>
-            {openId !== null && <Breadcrumbs steer={steer} />}
+          <div
+            className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset} ${
+              // Keeps the map beside the desktop drawer (400px is the hidden list).
+              openId !== null ? "lg:right-[calc(min(1100px,90vw)-400px)]" : ""
+            }`}
+          >
+            {openId !== null && (
+              <div className="shrink-0 lg:hidden">
+                <Breadcrumbs steer={steer} />
+              </div>
+            )}
             <div className="relative min-h-0 flex-1">
               <MapCanvas
                 points={points}
@@ -192,10 +202,9 @@ export default function Library() {
                   </PopButton>
                 </div>
 
-                <div
-                  className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1.5 pb-4 ${
-                    expanded ? "" : "max-md:hidden"
-                  }`}
+                <Scrollable
+                  className={`flex-1 ${expanded ? "" : "max-md:hidden"}`}
+                  innerClassName="overscroll-contain px-4 pt-1.5 pb-4"
                 >
                   {error && (
                     <div role="alert" className="mb-3 flex items-center justify-between gap-3 border border-white/40 p-3 text-xs">
@@ -224,7 +233,7 @@ export default function Library() {
                       )}
                     </div>
                   )}
-                </div>
+                </Scrollable>
               </>
             )}
           </aside>

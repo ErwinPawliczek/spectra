@@ -64,7 +64,7 @@ export default function SteerPanel({ item, steer, onOpen }: Props) {
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-bold">Steer</h3>
 
-      <div className="flex gap-2 overflow-x-auto p-1.5">
+      <div className="flex flex-wrap gap-2 p-1.5">
         {directions?.map((d) => (
           <PopButton
             key={d.id}
