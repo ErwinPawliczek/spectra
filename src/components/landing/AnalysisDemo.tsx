@@ -28,14 +28,14 @@ const smooth = trend.map((_, i) => {
   const near = trend.slice(Math.max(0, i - 2), i + 3);
   return near.reduce((sum, w) => sum + w.avg, 0) / near.length;
 });
-const lo = Math.min(...trend.map((w) => w.avg));
-const hi = Math.max(...trend.map((w) => w.avg));
-const yMin = lo - (hi - lo) * 0.1;
-const yMax = hi + (hi - lo) * 0.1;
+const lo = Math.min(...trend.map((w) => w.avg), ...smooth);
+const hi = Math.max(...trend.map((w) => w.avg), ...smooth);
+const yMin = lo - (hi - lo) * 0.04;
+const yMax = hi + (hi - lo) * 0.04;
 const t0 = time(trend[0].week);
 const t1 = time(trend[trend.length - 1].week);
 const mine = trend.reduce(
-  (found, w, i) => (time(w.week) <= time(data.item.sent_at) ? i : found),
+  (found, w, i) => (time(w.week) <= time((data.analysisItem ?? data.item).sent_at) ? i : found),
   0,
 );
 const maxN = Math.max(...data.companions.map((c) => c.n));
@@ -222,9 +222,9 @@ export default function AnalysisDemo() {
     >
       <div className="flex flex-col gap-3 border border-[#ddd] p-3 md:flex-row md:items-center">
         <div className="min-w-0 flex-1" style={{ fontFamily: SERIF }}>
-          <h3 className="text-base font-bold">{item.subject}</h3>
+          <h3 className="text-base font-bold">{(data.analysisItem ?? data.item).subject}</h3>
           <p className="text-xs break-all text-[#666]">
-            {item.sender} · {day(item.sent_at)}
+            {(data.analysisItem ?? data.item).sender} · {day((data.analysisItem ?? data.item).sent_at)}
           </p>
         </div>
         <span ref={button} className="inline-flex">

@@ -34,7 +34,7 @@ const SCALE = Math.max(
 function Bars({ term, scores }: { term: Term; scores: Score[] }) {
   return (
     <ul className="mt-1 text-xs">
-      {[...top, term].map((name) => {
+      {top.map((name) => {
         const score = scores.find((s) => s.name === name)?.score ?? 0;
         const width = `${(Math.abs(score) / SCALE) * 50}%`;
         return (
@@ -61,6 +61,41 @@ function Bars({ term, scores }: { term: Term; scores: Score[] }) {
         );
       })}
     </ul>
+  );
+}
+
+
+type Phrase = { phrase: string; before: number; after: number; shift: number };
+const phrases = (data as unknown as { phrase: Record<Term, Phrase> }).phrase;
+
+/** Cosine similarity to the embedded phrase, auto-scaled across before/after so the change is visible. */
+function PhraseBar({ term, shown }: { term: Term; shown: "before" | "after" }) {
+  const p = phrases[term];
+  const lo = Math.min(p.before, p.after);
+  const hi = Math.max(p.before, p.after);
+  const span = hi - lo || 1;
+  const floor = lo - span * 0.35;
+  const ceil = hi + span * 0.1;
+  const v = shown === "after" ? p.after : p.before;
+  const pct = ((v - floor) / (ceil - floor)) * 100;
+  return (
+    <div className="mt-2 border-t border-[#ddd] pt-2 text-xs">
+      <p className="text-[11px] text-[#666]">
+        Similarity to the phrase “{p.phrase}” · {shown === "after" ? "rewrite" : "original"}
+      </p>
+      <div className="mt-1 flex items-center gap-2">
+        <span className="relative h-3 flex-1 bg-[#f4f4f4]">
+          <span
+            className={`absolute inset-y-0 left-0 transition-[width] duration-[600ms] motion-reduce:transition-none ${shown === "after" ? "bg-black" : "bg-[#999]"}`}
+            style={{ width: `${pct}%` }}
+          />
+        </span>
+        <span className="w-14 shrink-0 text-right font-bold tabular-nums">{v.toFixed(3)}</span>
+      </div>
+      <p className="mt-0.5 text-[10px] text-[#888]">
+        bar scaled to {floor.toFixed(3)}–{ceil.toFixed(3)} · before {p.before.toFixed(3)} → after {p.after.toFixed(3)}
+      </p>
+    </div>
   );
 }
 
@@ -177,6 +212,7 @@ export default function ComboDemo() {
           </div>
           <h4 className="mt-3 text-xs font-bold uppercase">Vector</h4>
           <Bars term={s.term} scores={original} />
+          <PhraseBar term={s.term} shown="before" />
         </div>
 
         <div ref={right} className="min-w-0">
@@ -198,6 +234,13 @@ export default function ComboDemo() {
             <p className="mt-2 text-xs text-[#666]">Synthetic rewrite by Claude Haiku</p>
             <h4 className="mt-2 text-xs font-bold uppercase">Vector</h4>
             <Bars key={s.term} term={s.term} scores={s.scored ? rewrite.scores : original} />
+            <PhraseBar term={s.term} shown={s.scored ? "after" : "before"} />
+            {s.scored && (
+              <p className="mt-2 text-xs">
+                Overall shift: similarity of rewrite to original ={" "}
+                <span className="font-bold tabular-nums">{phrases[s.term].shift.toFixed(3)}</span>
+              </p>
+            )}
           </div>
         </div>
       </div>
