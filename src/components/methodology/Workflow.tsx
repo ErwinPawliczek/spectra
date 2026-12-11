@@ -55,7 +55,7 @@ const steps: Step[] = [
   },
 ];
 
-const builtWith: Brand[] = [
+export const builtWith: Brand[] = [
   "supabase",
   "postgresql",
   "anthropic",
@@ -152,19 +152,26 @@ export default function Workflow() {
           </Fragment>
         ))}
       </ol>
-      <div className="mt-5 border-t border-white/15 pt-4">
-        <p className="mb-3 text-xs uppercase tracking-wider text-white/50">Built with</p>
-        <ul className="flex flex-wrap gap-x-5 gap-y-3">
-          {builtWith.map((b) => (
-            <li key={b}>
-              <BrandLogo brand={b} size={20} label />
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[11px] leading-4 text-white/40">
-          Logos are trademarks of their respective owners and are shown only to identify the tools used.
-        </p>
-      </div>
+    </section>
+  );
+}
+
+export function BuiltWith() {
+  return (
+    <section className="border border-white/15 bg-[#050505]/90 p-4" aria-labelledby="built-with-title">
+      <h2 id="built-with-title" className="mb-3 text-xs uppercase tracking-wider text-white/50">
+        Built with
+      </h2>
+      <ul className="flex flex-wrap gap-x-5 gap-y-3">
+        {builtWith.map((b) => (
+          <li key={b}>
+            <BrandLogo brand={b} size={20} label />
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[11px] leading-4 text-white/40">
+        Logos are trademarks of their respective owners and are shown only to identify the tools used.
+      </p>
     </section>
   );
 }
