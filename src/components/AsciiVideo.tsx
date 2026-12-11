@@ -7,8 +7,10 @@ export default function AsciiVideo({
   name,
   className = "",
   opacity = 0.9,
+  poster,
 }: {
-  name: "bg" | "map" | "steer" | "timeline" | "rewrite";
+  name: "bg" | "map" | "steer" | "timeline" | "rewrite" | "library";
+  poster?: string;
   className?: string;
   opacity?: number;
 }) {
@@ -22,6 +24,7 @@ export default function AsciiVideo({
       loop
       playsInline
       preload="auto"
+      poster={poster}
       aria-hidden
       style={{ opacity }}
       className={`pointer-events-none object-cover ${className}`}
