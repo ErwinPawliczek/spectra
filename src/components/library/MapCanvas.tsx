@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { mapClusters, type MapCluster } from "@/lib/api";
 
 type XY = { x: number; y: number };
 type Dot = XY & { id: number };
@@ -30,10 +31,15 @@ export default function MapCanvas({
   onPick,
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Topic labels; the map still works without them.
+  const [clusters, setClusters] = useState<MapCluster[]>([]);
+  useEffect(() => {
+    mapClusters().then(setClusters, () => {});
+  }, []);
   // Data to screen coordinates, as last drawn; used for hit testing.
   const screen = useRef<((p: XY) => [number, number]) | null>(null);
   // The 3,960 backdrop dots, rendered once per size.
-  const layer = useRef<{ key: string; points: Dot[]; canvas: HTMLCanvasElement } | null>(null);
+  const layer = useRef<{ key: string; points: Dot[]; clusters: MapCluster[]; canvas: HTMLCanvasElement } | null>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
@@ -91,19 +97,104 @@ export default function MapCanvas({
       };
 
       const key = `${w}x${h}:${dim}`;
-      if (layer.current?.key !== key || layer.current.points !== points) {
+      if (
+        layer.current?.key !== key ||
+        layer.current.points !== points ||
+        layer.current.clusters !== clusters
+      ) {
         const off = document.createElement("canvas");
         off.width = w;
         off.height = h;
         const o = off.getContext("2d")!;
         o.setTransform(dpr, 0, 0, dpr, 0, 0);
-        o.fillStyle = `rgba(255,255,255,${dim ? 0.12 : 0.4})`;
+
+        // Density glow: points are splatted into a coarse float grid with a
+        // gaussian kernel, tone-mapped, then upscaled smoothly. Cheap on
+        // phones and free of 8-bit banding.
+        const cell = 3;
+        const gw = Math.max(2, Math.ceil(width / cell));
+        const gh = Math.max(2, Math.ceil(height / cell));
+        const grid = new Float32Array(gw * gh);
+        const sigma = Math.max(14, Math.min(30, Math.min(width, height) / 22)) / cell / 2;
+        const rad = Math.ceil(sigma * 3);
+        const kern: number[] = [];
+        for (let j = -rad; j <= rad; j++)
+          for (let i = -rad; i <= rad; i++) kern.push(Math.exp(-(i * i + j * j) / (2 * sigma * sigma)));
         for (const p of points) {
-          o.beginPath();
-          o.arc(sx(p.x), sy(p.y), 1.4, 0, Math.PI * 2);
-          o.fill();
+          const gx = Math.round(sx(p.x) / cell);
+          const gy = Math.round(sy(p.y) / cell);
+          let k = 0;
+          for (let j = -rad; j <= rad; j++) {
+            const yy = gy + j;
+            for (let i = -rad; i <= rad; i++, k++) {
+              const xx = gx + i;
+              if (xx >= 0 && xx < gw && yy >= 0 && yy < gh) grid[yy * gw + xx] += kern[k];
+            }
+          }
         }
-        layer.current = { key, points, canvas: off };
+        const nz = Array.from(grid).filter((v) => v > 0.02).sort((u, v) => u - v);
+        const ref = nz.length ? nz[Math.floor(nz.length * 0.97)] : 1;
+        const glow = document.createElement("canvas");
+        glow.width = gw;
+        glow.height = gh;
+        const g = glow.getContext("2d")!;
+        const img = g.createImageData(gw, gh);
+        const top = dim ? 0.5 : 0.9;
+        for (let n = 0; n < grid.length; n++) {
+          const v = Math.pow(Math.min(1, grid[n] / ref), 0.6);
+          const o4 = n * 4;
+          img.data[o4] = 70 + 165 * v;
+          img.data[o4 + 1] = 78 + 162 * v;
+          img.data[o4 + 2] = 100 + 155 * v;
+          img.data[o4 + 3] = 255 * top * v;
+        }
+        g.putImageData(img, 0, 0);
+        o.imageSmoothingEnabled = true;
+        o.imageSmoothingQuality = "high";
+        o.drawImage(glow, 0, 0, gw * cell, gh * cell);
+
+        // Very faint tiny points.
+        o.fillStyle = `rgba(255,255,255,${dim ? 0.1 : 0.22})`;
+        for (const p of points) o.fillRect(sx(p.x) - 0.5, sy(p.y) - 0.5, 1, 1);
+
+        // Topic labels at the cluster centers, largest first, skipping overlaps.
+        const small = width < 640;
+        const fs = small ? 8 : 10;
+        o.font = `${fs}px var(--font-jetbrains), ui-monospace, monospace`;
+        o.textBaseline = "middle";
+        o.textAlign = "center";
+        const placed: [number, number, number, number][] = [];
+        for (const c of [...clusters].sort((p, q) => q.n - p.n)) {
+          const text = c.label.toUpperCase();
+          const lines = small && text.length > 14 ? text.split(" ").reduce<string[]>((acc, wd) => {
+            const last = acc[acc.length - 1];
+            if (last !== undefined && last.length + wd.length < 12) acc[acc.length - 1] = `${last} ${wd}`;
+            else acc.push(wd);
+            return acc;
+          }, []) : [text];
+          const cw = Math.max(...lines.map((t) => t.length)) * fs * 0.62 + (small ? 0 : lines[0].length * 1.2);
+          const ch = lines.length * (fs + 3);
+          const cx = Math.min(width - cw / 2 - 4, Math.max(cw / 2 + 4, sx(c.cx)));
+          const cy = Math.min(height - ch / 2 - 4, Math.max(ch / 2 + 4, sy(c.cy)));
+          const box: [number, number, number, number] = [cx - cw / 2 - 4, cy - ch / 2 - 2, cx + cw / 2 + 4, cy + ch / 2 + 2];
+          if (placed.some((q) => box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1])) continue;
+          placed.push(box);
+          o.fillStyle = "rgba(255,255,255,0.95)";
+          o.strokeStyle = "rgba(0,0,0,0.9)";
+          o.lineWidth = 2.5;
+          o.lineJoin = "round";
+          lines.forEach((t, i) => {
+            const y = cy + (i - (lines.length - 1) / 2) * (fs + 3);
+            if (!small) {
+              const sp = (o as unknown as { letterSpacing?: string });
+              sp.letterSpacing = "1.2px";
+            }
+            o.strokeText(t, cx, y);
+            o.fillText(t, cx, y);
+          });
+          (o as unknown as { letterSpacing?: string }).letterSpacing = "0px";
+        }
+        layer.current = { key, points, clusters, canvas: off };
       }
       ctx.drawImage(layer.current.canvas, 0, 0, width, height);
 
@@ -149,7 +240,7 @@ export default function MapCanvas({
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [points, highlights, selected, dim, pulse]);
+  }, [points, highlights, selected, dim, pulse, clusters]);
 
   /** Nearest dot within PICK_PX; highlighted dots win over the backdrop. */
   function pick(e: React.MouseEvent<HTMLCanvasElement>) {

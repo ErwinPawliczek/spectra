@@ -2,6 +2,7 @@ import { supabase, SUPABASE_KEY, SUPABASE_URL } from "./supabase";
 import type { Vec } from "./vec";
 
 export type MapPoint = { id: number; x: number; y: number; sent_at: string };
+export type MapCluster = { id: number; label: string; cx: number; cy: number; n: number };
 
 export type Hit = {
   id: number;
@@ -240,3 +241,10 @@ export const analyze = (stats: object) =>
     { mode: "analyze", stats },
     60000,
   );
+
+/** Topic islands on the map: a label and a center per k-means cluster. */
+export async function mapClusters(): Promise<MapCluster[]> {
+  return unwrap<MapCluster[]>(
+    await supabase().from("map_clusters").select("id,label,cx,cy,n").order("id").abortSignal(timeout()),
+  );
+}
