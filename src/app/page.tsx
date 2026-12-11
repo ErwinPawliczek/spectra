@@ -11,7 +11,7 @@ export default function Home() {
 
       <h1 className="sr-only">Spectra</h1>
       <p className="max-w-md text-sm text-white/60">
-        Spectra gives meaning a steering wheel.
+        Search the Enron emails by meaning, then reshape them with vectors.
       </p>
       <PopButton href="/library" className="btn-reveal px-8 py-4 text-lg">
         Enter Enron library

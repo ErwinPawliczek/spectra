@@ -65,7 +65,7 @@ export default function Methodology() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
       <div aria-hidden className="fixed inset-0 -z-10">
-        <AsciiVideo name="steer" opacity={0.5} className="absolute inset-0 size-full motion-reduce:hidden" />
+        <AsciiVideo name="library" poster="/ascii/library.jpg" opacity={0.5} className="absolute inset-0 size-full motion-reduce:hidden" />
         <div className="absolute inset-0 bg-[#050505]/50" />
       </div>
       <h1 className="mb-8 text-3xl font-bold">Methodology</h1>
