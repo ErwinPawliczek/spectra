@@ -96,9 +96,11 @@ export default function Rewrite({ item, direction, alpha, v }: Props) {
       {result && (
         <div className="anim-fade border border-white/40 bg-[#050505]/90 p-3">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h4 className="min-w-0 text-xs font-bold break-words">
-              {result.heading} · {result.model}
-            </h4>
+            <div className="min-w-0 break-words">
+              <h4 className="text-xs font-bold">Synthetic rewrite by Claude Haiku</h4>
+              <p className="text-xs text-white/60">{result.heading}</p>
+              <p className="text-[10px] text-white/40">{result.model}</p>
+            </div>
             <PopButton onClick={() => copy(result.text)} className="shrink-0 text-xs">
               {copied ? "copied" : "copy"}
             </PopButton>

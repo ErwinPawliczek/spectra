@@ -7,6 +7,7 @@ import { Scrollable } from "@/components/ScrollIndicator";
 import { itemScores, type Item, type ItemScore } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import Breadcrumbs from "./Breadcrumbs";
+import Correlations from "./Correlations";
 import SteerPanel from "./SteerPanel";
 import ToneBars from "./ToneBars";
 import type { Steer } from "./useSteer";
@@ -48,7 +49,6 @@ type Props = {
   id: number;
   error: string | null;
   onClose: () => void;
-  onFindCorrelations: (direction: ItemScore) => void;
   steer: Steer;
   onOpen: (id: number) => void;
 };
@@ -59,7 +59,6 @@ export default function EmailDetail({
   id,
   error,
   onClose,
-  onFindCorrelations,
   steer,
   onOpen,
 }: Props) {
@@ -77,16 +76,22 @@ export default function EmailDetail({
     };
   }, [id]);
 
+  const [correlate, setCorrelate] = useState<ItemScore | null>(null);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (correlate) setCorrelate(null);
+      else onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, correlate]);
 
   return (
     <section
       aria-label="Email"
-      className="anim-sheet fixed inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col border-t border-white/30 bg-[#050505] md:absolute md:inset-y-0 md:left-auto md:h-auto md:w-[400px] md:border-t-0 md:border-l lg:w-[min(1100px,90vw)]"
+      className="anim-sheet fixed inset-x-0 bottom-0 z-20 flex h-[55dvh] flex-col border-t border-white/30 bg-[#050505] max-md:static max-md:h-auto max-md:min-w-0 max-md:flex-1 md:absolute md:inset-y-0 md:left-auto md:h-auto md:w-[400px] md:border-t-0 md:border-l lg:w-[min(1100px,90vw)]"
     >
       <div className="flex items-start gap-3 border-b border-white/10 p-4">
         <PopButton onClick={onClose} aria-label="Back" className="shrink-0 text-sm">
@@ -97,7 +102,7 @@ export default function EmailDetail({
         </h2>
       </div>
       {/* The drawer covers the map's breadcrumbs on desktop. */}
-      <div className="shrink-0 max-lg:hidden">
+      <div className="shrink-0 md:max-lg:hidden">
         <Breadcrumbs steer={steer} />
       </div>
 
@@ -130,7 +135,7 @@ export default function EmailDetail({
               <div>
                 <h3 className="mb-2 text-sm font-bold">Tone</h3>
                 {scores ? (
-                  <ToneBars scores={scores} onFindCorrelations={onFindCorrelations} />
+                  <ToneBars scores={scores} onFindCorrelations={setCorrelate} />
                 ) : scoresFailed ? (
                   <p className="text-xs text-white/60">Tone scores unavailable.</p>
                 ) : (
@@ -142,6 +147,18 @@ export default function EmailDetail({
             </Scrollable>
           </div>
         </Scrollable>
+      )}
+
+      {correlate && item && (
+        <Correlations
+          key={correlate.direction_id}
+          item={item}
+          score={correlate}
+          direction={steer.directions?.find((d) => d.id === correlate.direction_id) ?? null}
+          directionsFailed={steer.directionsFailed}
+          onBack={() => setCorrelate(null)}
+          onOpen={onOpen}
+        />
       )}
     </section>
   );

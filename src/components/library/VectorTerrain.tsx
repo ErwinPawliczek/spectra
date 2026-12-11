@@ -32,9 +32,9 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
-    camera.position.set(0, 17, 21);
-    scene.add(new THREE.AmbientLight(0xffffff, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 2);
+    camera.position.set(0, 17, 29.44); // 30° elevation
+    scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.8);
     sun.position.set(-8, 14, 6);
     scene.add(sun);
 
@@ -45,8 +45,11 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
     const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3);
     geometry.setAttribute("color", colors);
 
-    const surface = new THREE.MeshLambertMaterial({
+    const surface = new THREE.MeshStandardMaterial({
       vertexColors: true,
+      flatShading: false,
+      roughness: 0.65,
+      metalness: 0,
       side: THREE.DoubleSide,
       polygonOffset: true,
       polygonOffsetFactor: 1,
@@ -56,14 +59,18 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
       color: 0xffffff,
       wireframe: true,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.08,
     });
     scene.add(new THREE.Mesh(geometry, surface), new THREE.Mesh(geometry, wire));
+
+    const grid = new THREE.GridHelper(28, 14, 0x3a3a3a, 0x242424);
+    scene.add(grid);
 
     const stops = STOPS.map((c) => new THREE.Color(c));
     const color = new THREE.Color();
     const from = new Float32Array(positions.count);
     const to = new Float32Array(positions.count);
+    const sorted = new Float32Array(positions.count);
     let start = 0;
     let tweening = false;
 
@@ -71,11 +78,19 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
       for (let i = 0; i < positions.count; i++) {
         const y = from[i] + (to[i] - from[i]) * k;
         positions.setY(i, y);
-        // Most values sit well inside ±PEAK; saturate early so all hues show.
-        const t = Math.min(1, Math.max(0, y / PEAK + 0.5)) * 2;
+        sorted[i] = y;
+      }
+      sorted.sort();
+      // Colors span the 3rd..97th percentile: a lone outlier dimension would
+      // otherwise squash everything else into one hue.
+      const lo = sorted[Math.floor(sorted.length * 0.03)];
+      const hi = sorted[Math.floor(sorted.length * 0.97)];
+      for (let i = 0; i < positions.count; i++) {
+        const t = Math.min(1, Math.max(0, (positions.getY(i) - lo) / (hi - lo || 1))) * 2;
         color.lerpColors(stops[t < 1 ? 0 : 1], stops[t < 1 ? 1 : 2], t < 1 ? t : t - 1);
         colors.setXYZ(i, color.r, color.g, color.b);
       }
+      grid.position.y = sorted[0] - 0.4;
       positions.needsUpdate = true;
       colors.needsUpdate = true;
       geometry.computeVertexNormals();
@@ -97,7 +112,7 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
     controls.enableDamping = true;
     controls.enablePan = false;
     controls.enableZoom = false; // the wheel keeps scrolling the column
-    controls.autoRotateSpeed = 0.8;
+    controls.autoRotateSpeed = 2.4; // 25 s per turn; update(delta) keeps it fps independent
     // Vertical swipes still scroll the sheet; horizontal ones rotate.
     renderer.domElement.style.touchAction = "pan-y";
 
@@ -125,7 +140,7 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
         tweening = t < 1;
       }
       controls.autoRotate = !still.matches;
-      controls.update(Math.min(0.1, (now - last) / 1000));
+      controls.update(Math.min(0.1, Math.max(0, now - last) / 1000));
       last = now;
       renderer.render(scene, camera);
     });
@@ -137,6 +152,7 @@ export default function VectorTerrain({ vector }: { vector: number[] }) {
       controls.dispose();
       geometry.dispose();
       surface.dispose();
+      grid.dispose();
       wire.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

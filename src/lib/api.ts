@@ -87,7 +87,11 @@ async function callFunction<T>(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`${name} failed (${res.status})`);
+  if (!res.ok) {
+    // Surface the function's own message, e.g. the rate limit.
+    const out = await res.json().catch(() => null);
+    throw new Error(out?.error ?? `${name} failed (${res.status})`);
+  }
   return res.json();
 }
 
@@ -184,6 +188,43 @@ export async function getPca(): Promise<Pca> {
 export async function itemScores(id: number) {
   return unwrap<ItemScore[]>(
     await supabase().rpc("item_scores", { item_id: id }),
+  );
+}
+
+export type TrendWeek = { week: string; avg_score: number; n: number; n_above: number };
+export type Echo = {
+  id: number;
+  sender: string | null;
+  subject: string | null;
+  sent_at: string | null;
+  score: number;
+  similarity: number;
+};
+export type Companion = { direction_id: number; name: string; r: number };
+
+const timeout = () => AbortSignal.timeout(20000);
+
+export async function trend(dir: Vec) {
+  return unwrap<TrendWeek[]>(
+    await supabase()
+      .rpc("trend", { dir: JSON.stringify(dir), dataset: "enron", threshold_z: 1.0 })
+      .abortSignal(timeout()),
+  );
+}
+
+export async function echoes(itemId: number, dir: Vec, k = 8) {
+  return unwrap<Echo[]>(
+    await supabase()
+      .rpc("echoes", { item_id: itemId, dir: JSON.stringify(dir), k })
+      .abortSignal(timeout()),
+  );
+}
+
+export async function companions(directionId: number) {
+  return unwrap<Companion[]>(
+    await supabase()
+      .rpc("companions", { direction_id: directionId })
+      .abortSignal(timeout()),
   );
 }
 

@@ -16,18 +16,12 @@ import {
   mapPoints,
   type ChipHit,
   type Item,
-  type ItemScore,
   type MapPoint,
 } from "@/lib/api";
 
 const NO_HITS: ChipHit[] = [];
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-// Stub: correlations are built in the next step.
-function findCorrelations(direction: ItemScore) {
-  console.log("find correlations", direction);
-}
 
 const FADE =
   "absolute inset-0 transition-opacity duration-[800ms] motion-reduce:transition-none";
@@ -109,7 +103,7 @@ export default function Library() {
   const panel = active || openId !== null;
   // Keeps the map clear of the mobile bottom sheet.
   const inset =
-    openId !== null || (active && expanded)
+    active && expanded
       ? "max-md:bottom-[55dvh]"
       : active
         ? "max-md:bottom-16"
@@ -131,7 +125,9 @@ export default function Library() {
       <ChipBar chips={search.chips} onAdd={addChip} onRemove={removeChip} />
 
       <div className="relative flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
+        <div
+          className={`relative min-w-0 flex-1 ${openId !== null ? "max-md:hidden" : ""}`}
+        >
           <div
             className={`absolute inset-x-0 top-0 bottom-0 flex flex-col ${inset} ${
               // Keeps the map beside the desktop drawer (400px is the hidden list).
@@ -246,7 +242,6 @@ export default function Library() {
             item={item}
             error={itemError}
             onClose={close}
-            onFindCorrelations={findCorrelations}
             steer={steer}
             onOpen={open}
           />
